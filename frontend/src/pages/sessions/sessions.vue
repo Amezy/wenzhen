@@ -1,0 +1,415 @@
+<script setup lang="ts">
+import { ref, computed, nextTick } from 'vue'
+import { onShow, onHide, onPullDownRefresh } from '@dcloudio/uni-app'
+import CustomTabBar from '../../components/CustomTabBar.vue'
+import MessageBubble from '../../components/MessageBubble.vue'
+import StreamingText from '../../components/StreamingText.vue'
+import LoadingDots from '../../components/LoadingDots.vue'
+import InputBar from '../../components/InputBar.vue'
+import { useChatStore } from '../../stores/chat'
+import { useSessionStore } from '../../stores/session'
+import { useUserStore } from '../../stores/user'
+import { formatMessageTime } from '../../utils/format'
+
+const chatStore = useChatStore()
+const sessionStore = useSessionStore()
+const userStore = useUserStore()
+
+const currentSessionId = ref('')
+const scrollToId = ref('msg-bottom-a')
+const scrollWithAnimation = ref(false)
+
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 12) return '上午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+})
+
+const hasMessages = computed(() => chatStore.messages.length > 0)
+
+onShow(async () => {
+  if (!userStore.isLoggedIn) {
+    uni.reLaunch({ url: '/pages/login/login' })
+    return
+  }
+  // Always start fresh - don't load previous session
+  chatStore.clearMessages()
+  currentSessionId.value = ''
+})
+
+onHide(() => {
+  // Preserve state when hiding
+})
+
+onPullDownRefresh(async () => {
+  chatStore.clearMessages()
+  currentSessionId.value = ''
+  uni.stopPullDownRefresh()
+})
+
+async function createNewSession() {
+  try {
+    const session = await sessionStore.createSession('新对话')
+    currentSessionId.value = session.session_uid
+    chatStore.setSession(session.session_uid)
+  } catch {
+    uni.showToast({ title: '创建会话失败', icon: 'none' })
+  }
+}
+
+function scrollToBottom(animate = true) {
+  scrollWithAnimation.value = animate
+  nextTick(() => {
+    scrollToId.value = scrollToId.value === 'msg-bottom-a' ? 'msg-bottom-b' : 'msg-bottom-a'
+  })
+}
+
+async function handleSend(content: string) {
+  if (!currentSessionId.value) await createNewSession()
+  if (!currentSessionId.value || chatStore.isStreaming) return
+
+  scrollToBottom(true)
+  try {
+    const sendPromise = chatStore.sendMessage(content)
+    sessionStore.updateSessionPreview(currentSessionId.value, content)
+    await sendPromise
+    scrollToBottom(true)
+  } catch {
+    uni.showToast({ title: '发送失败，请重试', icon: 'none' })
+  }
+}
+
+async function handleSendImage(filePath: string) {
+  if (!currentSessionId.value) await createNewSession()
+  if (!currentSessionId.value || chatStore.isStreaming) return
+
+  scrollToBottom(true)
+  try {
+    await chatStore.sendImageMessage(filePath)
+    scrollToBottom(true)
+  } catch {
+    uni.showToast({ title: '发送图片失败', icon: 'none' })
+  }
+}
+
+function handleNewSession() {
+  uni.navigateTo({ url: '/pages/ai-clinic/ai-clinic' })
+}
+
+function handleViewReport() {
+  uni.navigateTo({ url: '/pages/report/report' })
+}
+
+function handleMedicineQuery() {
+  uni.navigateTo({ url: '/pages/medication/medication' })
+}
+
+function handleHealthProfile() {
+  uni.navigateTo({ url: '/pages/health-profile/index' })
+}
+
+function getMessageTime(msg: any) {
+  return formatMessageTime(msg.created_at)
+}
+</script>
+
+<template>
+  <view class="page">
+    <!-- Main chat scroll area -->
+    <scroll-view
+      class="chat-scroll"
+      scroll-y
+      :scroll-into-view="scrollToId"
+      :scroll-with-animation="scrollWithAnimation"
+    >
+      <!-- Greeting header -->
+      <view class="greeting-header">
+        <view class="greeting-top">
+          <image class="greeting-avatar" src="/static/logo.png" mode="aspectFill" />
+          <text class="greeting-text">Hi~ {{ greeting }}</text>
+        </view>
+        <text class="greeting-subtitle">健康问题问智慢康</text>
+      </view>
+
+      <!-- Feature cards - always visible -->
+      <view class="feature-cards">
+        <view class="feature-card card-consult" @tap="handleNewSession">
+          <view class="card-icon icon-blue">
+            <text class="icon-text">+</text>
+          </view>
+          <text class="card-title">AI诊室</text>
+          <text class="card-desc">这个症状严重吗？为什么？</text>
+        </view>
+
+        <view class="feature-card card-report" @tap="handleViewReport">
+          <view class="card-icon icon-orange">
+            <text class="icon-text">R</text>
+          </view>
+          <text class="card-title">看报告</text>
+          <text class="card-desc">体检报告有异常项？</text>
+        </view>
+
+        <view class="feature-card card-profile" @tap="handleHealthProfile">
+          <view class="card-icon icon-green">
+            <text class="icon-text">H</text>
+          </view>
+          <text class="card-title">健康档案</text>
+          <text class="card-desc">完善档案，获取精准回复</text>
+        </view>
+      </view>
+
+      <!-- Loading state -->
+      <view v-if="chatStore.loading" class="list-loading">
+        <text class="list-loading-text">加载中...</text>
+      </view>
+
+      <!-- Chat messages -->
+      <view v-if="hasMessages" class="messages-container">
+        <template v-for="msg in chatStore.messages" :key="msg.id">
+          <LoadingDots v-if="msg.isLoading" />
+          <StreamingText
+            v-else-if="msg.isStreaming && msg.role === 'assistant'"
+            :content="msg.content"
+          />
+          <MessageBubble
+            v-else
+            :role="msg.role as 'user' | 'assistant'"
+            :content="msg.content"
+            :time="getMessageTime(msg)"
+          />
+        </template>
+      </view>
+
+      <!-- Scroll anchors -->
+      <view id="msg-bottom-a" class="scroll-anchor" />
+      <view id="msg-bottom-b" class="scroll-anchor" />
+    </scroll-view>
+
+    <!-- Bottom area: quick actions + input -->
+    <view class="bottom-area">
+      <!-- Quick action tags -->
+      <scroll-view class="quick-actions" scroll-x :show-scrollbar="false">
+        <view class="action-tags">
+          <view class="action-tag" @tap="handleNewSession">
+            <text class="tag-icon">+</text>
+            <text class="tag-text">AI诊室</text>
+          </view>
+          <view class="action-tag" @tap="handleViewReport">
+            <text class="tag-icon">R</text>
+            <text class="tag-text">看报告</text>
+          </view>
+          <view class="action-tag" @tap="handleMedicineQuery">
+            <text class="tag-icon">Rx</text>
+            <text class="tag-text">查用药</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- Input bar -->
+      <InputBar
+        :disabled="chatStore.isStreaming"
+        placeholder="问答已结合【本人】的健康档案~"
+        show-image
+        @send="handleSend"
+        @send-image="handleSendImage"
+      />
+    </view>
+
+    <CustomTabBar active="sessions" />
+  </view>
+</template>
+
+<style scoped lang="scss">
+@import '../../uni.scss';
+
+.page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: $bg-color;
+  // Reserve space for fixed TabBar
+  padding-bottom: calc(100rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.chat-scroll {
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Greeting header */
+.greeting-header {
+  padding: 32rpx 32rpx 24rpx;
+  background: linear-gradient(135deg, #e8f3ff 0%, #f0f7ff 100%);
+}
+
+.greeting-top {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.greeting-avatar {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+}
+
+.greeting-text {
+  font-size: 36rpx;
+  font-weight: bold;
+  color: $text-primary;
+}
+
+.greeting-subtitle {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  margin-top: 4rpx;
+  padding-left: 80rpx;
+}
+
+/* Feature cards */
+.feature-cards {
+  display: flex;
+  gap: 16rpx;
+  padding: 24rpx 32rpx;
+  background: $white;
+  border-radius: $radius-lg;
+  margin: 0 24rpx;
+  box-shadow: $shadow-sm;
+}
+
+.feature-card {
+  flex: 1;
+  border-radius: $radius-lg;
+  padding: 28rpx 20rpx;
+}
+
+.card-consult {
+  background: rgba(79, 172, 254, 0.1);
+}
+
+.card-report {
+  background: rgba(251, 176, 52, 0.08);
+}
+
+.card-profile {
+  background: rgba(7, 193, 96, 0.08);
+}
+
+.card-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+}
+
+.icon-text {
+  font-size: 28rpx;
+  font-weight: bold;
+  color: $white;
+}
+
+.icon-blue {
+  background: linear-gradient(135deg, #4facfe 0%, #1989fa 100%);
+}
+
+.icon-orange {
+  background: linear-gradient(135deg, #fbb034 0%, #f5792a 100%);
+}
+
+.icon-green {
+  background: linear-gradient(135deg, #38ef7d 0%, #07c160 100%);
+}
+
+.card-title {
+  font-size: $font-size-base;
+  font-weight: bold;
+  color: $text-primary;
+  display: block;
+  margin-bottom: 6rpx;
+}
+
+.card-desc {
+  font-size: $font-size-xs;
+  color: $text-secondary;
+  line-height: 1.4;
+}
+
+/* Loading */
+.list-loading {
+  padding: 40rpx;
+  text-align: center;
+}
+
+.list-loading-text {
+  font-size: $font-size-sm;
+  color: $text-placeholder;
+}
+
+/* Messages */
+.messages-container {
+  padding: 16rpx 0;
+}
+
+.scroll-anchor {
+  height: 16rpx;
+}
+
+/* Bottom area */
+.bottom-area {
+  flex-shrink: 0;
+  background: $white;
+  border-top: 2rpx solid $border-color;
+}
+
+/* Quick action tags */
+.quick-actions {
+  white-space: nowrap;
+  padding: 16rpx 24rpx 0;
+}
+
+.action-tags {
+  display: inline-flex;
+  gap: 16rpx;
+}
+
+.action-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 24rpx;
+  background: $bg-color;
+  border-radius: 32rpx;
+  border: 2rpx solid $border-color;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+
+  &:active {
+    background: #e8f3ff;
+    border-color: $primary-color;
+  }
+}
+
+.tag-icon {
+  font-size: 24rpx;
+  font-weight: bold;
+  color: $primary-color;
+}
+
+.tag-text {
+  font-size: $font-size-sm;
+  color: $text-primary;
+  white-space: nowrap;
+}
+
+/* Override InputBar padding since parent handles spacing */
+:deep(.input-bar) {
+  padding: 12rpx 0 12rpx 0 !important;
+  border-top: none !important;
+}
+</style>

@@ -1,0 +1,42 @@
+version: "3.8"
+
+# 本地开发环境配置
+# 使用方式: docker compose up -d
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: wenzheng-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: wenzheng123
+      MYSQL_DATABASE: wenzheng
+      MYSQL_CHARSET: utf8mb4
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pwenzheng123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: wenzheng-backend
+    ports:
+      - "8000:8000"
+    env_file: ./backend/.env
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+    driver: local

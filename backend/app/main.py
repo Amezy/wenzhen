@@ -1,0 +1,53 @@
+import logging
+import os
+import time
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from app.api import admin, auth, chat, consultation, doctor_portal, health_profile, sessions
+from app.core.config import settings
+from app.core.exceptions import register_exception_handlers
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="智慢康问诊助手", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+register_exception_handlers(app)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start = time.time()
+    response = await call_next(request)
+    duration = time.time() - start
+    logger.info(f"{request.method} {request.url.path} - {response.status_code} - {duration:.3f}s")
+    return response
+
+
+app.include_router(auth.router)
+app.include_router(sessions.router)
+app.include_router(chat.router)
+app.include_router(health_profile.router)
+app.include_router(admin.router)
+app.include_router(doctor_portal.router)
+app.include_router(consultation.router)
+
+
+os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
+
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "ok"}
