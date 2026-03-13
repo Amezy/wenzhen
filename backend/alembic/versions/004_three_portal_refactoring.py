@@ -48,12 +48,15 @@ def upgrade() -> None:
     op.execute("UPDATE users SET role = 'admin' WHERE role = 'doctor'")
 
     # Seed default super admin account (password: admin123)
+    # Use INSERT IGNORE to skip if 'admin' username already exists
     op.execute(
-        "INSERT INTO users (nickname, role, username, password_hash, is_super_admin, created_at, updated_at) "
+        "INSERT IGNORE INTO users (nickname, role, username, password_hash, is_super_admin, created_at, updated_at) "
         "VALUES ('超级管理员', 'admin', 'admin', "
         "'$2b$12$tnJDq0wZdTnSGGTkK5QnW.VrkTuigVpTk7/Yv9NQecjBsvbfjgc1e', "
         "1, NOW(), NOW())"
     )
+    # Ensure existing admin user has correct role and super admin flag
+    op.execute("UPDATE users SET role = 'admin', is_super_admin = 1 WHERE username = 'admin'")
 
 
 def downgrade() -> None:
