@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
-import CustomTabBar from '../../../components/CustomTabBar.vue'
+import AdminLayout from '../../../components/AdminLayout.vue'
 import { useUserStore } from '../../../stores/user'
 import { getPatients, getAdminStats, type AdminStats } from '../../../api/admin'
 
@@ -107,7 +107,8 @@ function getInitial(name: string) {
 </script>
 
 <template>
-  <view class="page">
+  <AdminLayout active="patients" title="患者管理">
+    <view class="page">
     <!-- Stats cards -->
     <view v-if="stats" class="stats-row">
       <view class="stat-card">
@@ -115,12 +116,8 @@ function getInitial(name: string) {
         <text class="stat-label">患者数</text>
       </view>
       <view class="stat-card">
-        <text class="stat-num">{{ stats.session_count }}</text>
-        <text class="stat-label">问诊数</text>
-      </view>
-      <view class="stat-card">
-        <text class="stat-num">{{ stats.message_count }}</text>
-        <text class="stat-label">消息数</text>
+        <text class="stat-num">{{ stats.doctor_count }}</text>
+        <text class="stat-label">医生数</text>
       </view>
     </view>
 
@@ -202,18 +199,16 @@ function getInitial(name: string) {
 
       <view class="bottom-space" />
     </scroll-view>
-
-    <CustomTabBar active="admin-patients" />
-  </view>
+    </view>
+  </AdminLayout>
 </template>
 
 <style scoped lang="scss">
 @import '../../../uni.scss';
 
 .page {
-  height: 100vh;
+  height: 100%;
   background: $bg-color;
-  position: relative;
   display: flex;
   flex-direction: column;
 }

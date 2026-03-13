@@ -1,6 +1,8 @@
 import { request } from './request'
 import type { LoginResponse } from '../types/api'
 import type { PaginatedResponse } from '../types/api'
+import { API_BASE_URL } from '../utils/constants'
+import { getToken } from '../utils/storage'
 
 export function adminLogin(username: string, password: string): Promise<LoginResponse> {
   return request<LoginResponse>({
@@ -12,8 +14,7 @@ export function adminLogin(username: string, password: string): Promise<LoginRes
 
 export interface AdminStats {
   patient_count: number
-  session_count: number
-  message_count: number
+  doctor_count: number
 }
 
 export function getAdminStats(): Promise<AdminStats> {
@@ -109,5 +110,27 @@ export function deleteAdmin(adminId: number): Promise<any> {
   return request<any>({
     url: `/api/admin/admins/${adminId}`,
     method: 'DELETE',
+  })
+}
+
+export function uploadDoctorPhoto(doctorId: number, filePath: string): Promise<{ avatar_url: string }> {
+  return new Promise((resolve, reject) => {
+    const token = getToken()
+    uni.uploadFile({
+      url: `${API_BASE_URL}/api/admin/doctors/${doctorId}/photo`,
+      filePath,
+      name: 'file',
+      header: token ? { Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve(JSON.parse(res.data as string))
+        } else {
+          reject(new Error('上传失败'))
+        }
+      },
+      fail: () => {
+        reject(new Error('网络请求失败'))
+      },
+    })
   })
 }

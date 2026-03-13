@@ -49,18 +49,13 @@ async def get_stats(db: AsyncSession) -> dict:
         select(func.count()).select_from(User).where(User.role == "patient")
     )).scalar()
 
-    session_count = (await db.execute(
-        select(func.count()).select_from(Session).where(Session.is_deleted == False)
-    )).scalar()
-
-    message_count = (await db.execute(
-        select(func.count()).select_from(Message)
+    doctor_count = (await db.execute(
+        select(func.count()).select_from(DoctorProfile).where(DoctorProfile.is_active == True)
     )).scalar()
 
     return {
         "patient_count": patient_count or 0,
-        "session_count": session_count or 0,
-        "message_count": message_count or 0,
+        "doctor_count": doctor_count or 0,
     }
 
 

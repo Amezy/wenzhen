@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import CustomTabBar from '../../../components/CustomTabBar.vue'
+import AdminLayout from '../../../components/AdminLayout.vue'
 import { useUserStore } from '../../../stores/user'
-import { getDoctors, authorizeDoctor, revokeDoctor } from '../../../api/admin'
+import { getDoctors, authorizeDoctor, revokeDoctor, uploadDoctorPhoto } from '../../../api/admin'
+import { API_BASE_URL } from '../../../utils/constants'
 
 const userStore = useUserStore()
 
@@ -26,7 +27,7 @@ const hasMore = ref(true)
 const PAGE_SIZE = 20
 
 const showAddModal = ref(false)
-const addForm = ref({ openid: '', nickname: '', specialty: '', introduction: '' })
+const addForm = ref({ openid: '', nickname: '', specialty: '', introduction: '', photoPath: '' })
 const addLoading = ref(false)
 
 onShow(async () => {
@@ -67,8 +68,42 @@ async function loadMore() {
 }
 
 function openAddModal() {
-  addForm.value = { openid: '', nickname: '', specialty: '', introduction: '' }
+  addForm.value = { openid: '', nickname: '', specialty: '', introduction: '', photoPath: '' }
   showAddModal.value = true
+}
+
+function chooseAddPhoto() {
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (res) => {
+      addForm.value.photoPath = res.tempFilePaths[0]
+    },
+  })
+}
+
+function chooseDoctorPhoto(doctor: DoctorItem) {
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: async (res) => {
+      try {
+        const { avatar_url } = await uploadDoctorPhoto(doctor.id, res.tempFilePaths[0])
+        doctor.avatar_url = API_BASE_URL + avatar_url
+        uni.showToast({ title: '照片已更新', icon: 'success' })
+      } catch {
+        uni.showToast({ title: '上传失败', icon: 'none' })
+      }
+    },
+  })
+}
+
+function getPhotoUrl(url?: string) {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return API_BASE_URL + url
 }
 
 function closeAddModal() {
@@ -83,12 +118,20 @@ async function handleAddDoctor() {
   if (addLoading.value) return
   addLoading.value = true
   try {
-    await authorizeDoctor({
+    const result = await authorizeDoctor({
       openid: addForm.value.openid.trim(),
       nickname: addForm.value.nickname.trim(),
       specialty: addForm.value.specialty.trim() || undefined,
       introduction: addForm.value.introduction.trim() || undefined,
     })
+    // Upload photo if selected
+    if (addForm.value.photoPath && result.id) {
+      try {
+        await uploadDoctorPhoto(result.id, addForm.value.photoPath)
+      } catch {
+        // Photo upload failed but doctor was created
+      }
+    }
     uni.showToast({ title: '授权成功', icon: 'success' })
     closeAddModal()
     await loadDoctors(true)
@@ -136,10 +179,11 @@ function getInitial(name: string) {
 </script>
 
 <template>
-  <view class="page">
+  <AdminLayout active="doctors" title="医生管理">
+    <view class="page">
     <!-- Header bar -->
     <view class="header-bar">
-      <text class="header-title">医生管理</text>
+      <text class="header-title">医生列表</text>
       <view class="add-btn" @tap="openAddModal">
         <text class="add-btn-text">+ 授权医生</text>
       </view>
@@ -176,16 +220,19 @@ function getInitial(name: string) {
         :key="doctor.id"
         class="doctor-card"
       >
-        <!-- Avatar -->
-        <view class="avatar-wrap">
+        <!-- Avatar (clickable to change photo) -->
+        <view class="avatar-wrap" @tap="chooseDoctorPhoto(doctor)">
           <image
             v-if="doctor.avatar_url"
             class="avatar-img"
-            :src="doctor.avatar_url"
+            :src="getPhotoUrl(doctor.avatar_url)"
             mode="aspectFill"
           />
           <view v-else class="avatar-placeholder">
             <text class="avatar-text">{{ getInitial(doctor.nickname) }}</text>
+          </view>
+          <view class="avatar-edit-badge">
+            <text class="avatar-edit-icon">&#x1F4F7;</text>
           </view>
         </view>
 
@@ -259,6 +306,22 @@ function getInitial(name: string) {
           />
         </view>
 
+        <view class="form-group">
+          <text class="form-label">照片（选填）</text>
+          <view class="photo-picker" @tap="chooseAddPhoto">
+            <image
+              v-if="addForm.photoPath"
+              class="photo-preview"
+              :src="addForm.photoPath"
+              mode="aspectFill"
+            />
+            <view v-else class="photo-placeholder">
+              <text class="photo-plus">+</text>
+              <text class="photo-tip">选择照片</text>
+            </view>
+          </view>
+        </view>
+
         <view class="modal-actions">
           <view class="cancel-btn" @tap="closeAddModal">
             <text class="cancel-text">取消</text>
@@ -273,17 +336,16 @@ function getInitial(name: string) {
       </view>
     </view>
 
-    <CustomTabBar active="admin-doctors" />
-  </view>
+    </view>
+  </AdminLayout>
 </template>
 
 <style scoped lang="scss">
 @import '../../../uni.scss';
 
 .page {
-  height: 100vh;
+  height: 100%;
   background: $bg-color;
-  position: relative;
   display: flex;
   flex-direction: column;
 }
@@ -399,6 +461,8 @@ function getInitial(name: string) {
 
 .avatar-wrap {
   flex-shrink: 0;
+  position: relative;
+  cursor: pointer;
 }
 
 .avatar-img {
@@ -415,6 +479,25 @@ function getInitial(name: string) {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.avatar-edit-badge {
+  position: absolute;
+  right: -4rpx;
+  bottom: -4rpx;
+  width: 36rpx;
+  height: 36rpx;
+  background: $primary-color;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3rpx solid $white;
+}
+
+.avatar-edit-icon {
+  font-size: 18rpx;
+  line-height: 1;
 }
 
 .avatar-text {
@@ -507,6 +590,44 @@ function getInitial(name: string) {
 
 .bottom-space {
   height: 32rpx;
+}
+
+/* Photo picker */
+.photo-picker {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: $radius-base;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.photo-preview {
+  width: 160rpx;
+  height: 160rpx;
+}
+
+.photo-placeholder {
+  width: 160rpx;
+  height: 160rpx;
+  background: $bg-color;
+  border: 2rpx dashed $border-color;
+  border-radius: $radius-base;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+}
+
+.photo-plus {
+  font-size: 48rpx;
+  color: $text-placeholder;
+  line-height: 1;
+}
+
+.photo-tip {
+  font-size: $font-size-xs;
+  color: $text-placeholder;
 }
 
 /* Modal */

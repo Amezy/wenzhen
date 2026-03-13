@@ -125,61 +125,27 @@
       }
     },
     {
-      "path": "pages/admin/index/index",
-      "style": {
-        "navigationBarTitleText": "智慢康管理端",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black"
-      }
-    },
-    {
       "path": "pages/admin/patients/patients",
       "style": {
-        "navigationBarTitleText": "患者管理",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "enablePullDownRefresh": true
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/admin/patient-detail/patient-detail",
       "style": {
-        "navigationBarTitleText": "患者详情",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black"
-      }
-    },
-    {
-      "path": "pages/admin/session-messages/session-messages",
-      "style": {
-        "navigationBarTitleText": "对话详情",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black"
-      }
-    },
-    {
-      "path": "pages/admin/profile/profile",
-      "style": {
-        "navigationBarTitleText": "我的",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black"
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/admin/doctors/doctors",
       "style": {
-        "navigationBarTitleText": "医生管理",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black",
-        "enablePullDownRefresh": true
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/admin/admins/admins",
       "style": {
-        "navigationBarTitleText": "管理员管理",
-        "navigationBarBackgroundColor": "#ffffff",
-        "navigationBarTextStyle": "black"
+        "navigationStyle": "custom"
       }
     },
     {

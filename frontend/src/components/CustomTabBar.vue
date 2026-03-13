@@ -14,26 +14,12 @@ const patientTabs = [
   { key: 'profile', text: '我的' },
 ]
 
-const superAdminTabs = [
-  { key: 'admin-patients', text: '患者管理' },
-  { key: 'admin-doctors', text: '医生管理' },
-  { key: 'admin-admins', text: '管理员' },
-  { key: 'admin-profile', text: '我的' },
-]
-
-const adminTabs = [
-  { key: 'admin-patients', text: '患者管理' },
-  { key: 'admin-doctors', text: '医生管理' },
-  { key: 'admin-profile', text: '我的' },
-]
-
 const doctorPortalTabs = [
   { key: 'doctor-consultations', text: '问诊列表' },
   { key: 'doctor-profile', text: '我的' },
 ]
 
 const tabs = computed(() => {
-  if (userStore.isAdmin) return userStore.isSuperAdmin ? superAdminTabs : adminTabs
   if (userStore.isDoctor) return doctorPortalTabs
   return patientTabs
 })
@@ -42,10 +28,6 @@ const urlMap: Record<string, string> = {
   home: '/pages/patient-home/patient-home',
   sessions: '/pages/sessions/sessions',
   profile: '/pages/profile/profile',
-  'admin-patients': '/pages/admin/patients/patients',
-  'admin-doctors': '/pages/admin/doctors/doctors',
-  'admin-admins': '/pages/admin/admins/admins',
-  'admin-profile': '/pages/admin/profile/profile',
   'doctor-consultations': '/pages/doctor-portal/consultations/consultations',
   'doctor-profile': '/pages/doctor-portal/profile/profile',
 }
@@ -92,40 +74,6 @@ function handleTabTap(key: string) {
       <!-- Doctor profile icon (same as profile) -->
       <view v-else-if="tab.key === 'doctor-profile'" class="tab-icon">
         <view :class="['icon-profile', active === 'doctor-profile' ? 'icon-active' : '']">
-          <view class="profile-head" />
-          <view class="profile-body" />
-        </view>
-      </view>
-
-      <!-- Admin Patients icon (same as patients) -->
-      <view v-else-if="tab.key === 'admin-patients'" class="tab-icon">
-        <view :class="['icon-patients', active === 'admin-patients' ? 'icon-active' : '']">
-          <view class="patient-head" />
-          <view class="patient-body" />
-          <view class="patient-head2" />
-          <view class="patient-body2" />
-        </view>
-      </view>
-
-      <!-- Admin Doctors icon -->
-      <view v-else-if="tab.key === 'admin-doctors'" class="tab-icon">
-        <view :class="['icon-doctor', active === 'admin-doctors' ? 'icon-active' : '']">
-          <view class="doctor-head" />
-          <view class="doctor-cross" />
-        </view>
-      </view>
-
-      <!-- Admin Admins icon (shield/key shape) -->
-      <view v-else-if="tab.key === 'admin-admins'" class="tab-icon">
-        <view :class="['icon-admin', active === 'admin-admins' ? 'icon-active' : '']">
-          <view class="admin-shield" />
-          <view class="admin-check" />
-        </view>
-      </view>
-
-      <!-- Admin Profile icon (same as profile) -->
-      <view v-else-if="tab.key === 'admin-profile'" class="tab-icon">
-        <view :class="['icon-profile', active === 'admin-profile' ? 'icon-active' : '']">
           <view class="profile-head" />
           <view class="profile-body" />
         </view>
@@ -331,86 +279,6 @@ $icon-active: $primary-color;
   }
   .patient-body, .patient-body2 {
     background: rgba($icon-active, 0.1);
-  }
-}
-
-/* ========== Doctor Icon ========== */
-.icon-doctor {
-  position: relative;
-  width: 40rpx;
-  height: 40rpx;
-}
-
-.doctor-head {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 16rpx;
-  height: 16rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 50%;
-}
-
-.doctor-cross {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 20rpx;
-  height: 16rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 4rpx 4rpx 0 0;
-  border-bottom: none;
-}
-
-.icon-doctor.icon-active {
-  .doctor-head {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.15);
-  }
-  .doctor-cross {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.1);
-  }
-}
-
-/* ========== Admin Icon (shield) ========== */
-.icon-admin {
-  position: relative;
-  width: 36rpx;
-  height: 40rpx;
-}
-
-.admin-shield {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 28rpx;
-  height: 34rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 4rpx 4rpx 14rpx 14rpx;
-}
-
-.admin-check {
-  position: absolute;
-  top: 12rpx;
-  left: 50%;
-  transform: translateX(-50%) rotate(45deg);
-  width: 8rpx;
-  height: 14rpx;
-  border-bottom: 3rpx solid $icon-inactive;
-  border-right: 3rpx solid $icon-inactive;
-}
-
-.icon-admin.icon-active {
-  .admin-shield {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.1);
-  }
-  .admin-check {
-    border-color: $icon-active;
   }
 }
 

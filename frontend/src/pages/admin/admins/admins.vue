@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useUserStore } from '../../../stores/user'
 import { getAdmins, createAdmin, deleteAdmin } from '../../../api/admin'
-import CustomTabBar from '../../../components/CustomTabBar.vue'
+import AdminLayout from '../../../components/AdminLayout.vue'
 
 const userStore = useUserStore()
 const admins = ref<any[]>([])
@@ -93,11 +93,12 @@ function handleDeleteAdmin(admin: any) {
 </script>
 
 <template>
-  <view class="page">
+  <AdminLayout active="admins" title="管理员管理">
+    <view class="page">
     <!-- Header -->
     <view class="header">
       <view class="header-row">
-        <text class="header-title">管理员管理</text>
+        <text class="header-title">管理员列表</text>
         <view class="add-btn" @tap="openAddModal">
           <text class="add-btn-text">+ 添加管理员</text>
         </view>
@@ -171,17 +172,16 @@ function handleDeleteAdmin(admin: any) {
       </view>
     </view>
 
-    <CustomTabBar active="admin-admins" />
-  </view>
+    </view>
+  </AdminLayout>
 </template>
 
 <style scoped lang="scss">
 @import '../../../uni.scss';
 
 .page {
-  min-height: 100vh;
+  min-height: 100%;
   background: $bg-color;
-  padding-bottom: calc(120rpx + env(safe-area-inset-bottom));
 }
 
 .header {

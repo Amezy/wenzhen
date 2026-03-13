@@ -1,9 +1,16 @@
-from fastapi import APIRouter, Depends, Query
+import os
+import uuid
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from sqlalchemy import select as sa_select
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_admin, require_super_admin
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.exceptions import NotFoundError
+from app.models.doctor_profile import DoctorProfile
 from app.models.user import User
 from app.schemas.auth import UserProfile
 from app.schemas.doctor_profile import (
@@ -29,8 +36,7 @@ class PatientListResponse(BaseModel):
 
 class StatsResponse(BaseModel):
     patient_count: int
-    session_count: int
-    message_count: int
+    doctor_count: int
 
 
 # ── Existing endpoints (migrated from doctor.py) ──
@@ -162,6 +168,43 @@ async def revoke_doctor(
 ):
     await admin_service.revoke_doctor(db, doctor_id)
     return {"message": "医生授权已撤销"}
+
+
+@router.post("/doctors/{doctor_id}/photo")
+async def upload_doctor_photo(
+    doctor_id: int,
+    file: UploadFile = File(...),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="文件大小不能超过5MB")
+
+    ext = "jpg"
+    if file.content_type == "image/png":
+        ext = "png"
+    filename = f"doctor_{doctor_id}_{uuid.uuid4().hex[:8]}.{ext}"
+    photo_dir = os.path.join(settings.UPLOAD_DIR, "doctors")
+    os.makedirs(photo_dir, exist_ok=True)
+    filepath = os.path.join(photo_dir, filename)
+    with open(filepath, "wb") as f:
+        f.write(content)
+
+    avatar_url = f"/uploads/doctors/{filename}"
+
+    stmt = sa_select(DoctorProfile).where(DoctorProfile.id == doctor_id)
+    result = await db.execute(stmt)
+    profile = result.scalar_one_or_none()
+    if profile is None:
+        raise NotFoundError("医生不存在")
+
+    user_stmt = sa_select(User).where(User.id == profile.user_id)
+    user = (await db.execute(user_stmt)).scalar_one()
+    user.avatar_url = avatar_url
+    await db.commit()
+
+    return {"avatar_url": avatar_url}
 
 
 # ── Admin user management (super admin only) ──
