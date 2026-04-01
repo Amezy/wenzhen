@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import CustomTabBar from '../../../components/CustomTabBar.vue'
+import SvgIcon from '../../../components/SvgIcon.vue'
 import { useUserStore } from '../../../stores/user'
-import { APP_VERSION } from '../../../utils/constants'
+import { APP_VERSION, API_BASE_URL } from '../../../utils/constants'
 
 const userStore = useUserStore()
 
@@ -36,7 +37,14 @@ function handleAbout() {
 }
 
 function getDoctorName() {
-  return userStore.userInfo?.nickname || '医生'
+  return userStore.userInfo?.doctor_nickname || userStore.userInfo?.nickname || '医生'
+}
+
+function getAvatarUrl() {
+  const url = userStore.userInfo?.doctor_avatar_url || userStore.userInfo?.avatar_url
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return API_BASE_URL + url
 }
 </script>
 
@@ -44,7 +52,13 @@ function getDoctorName() {
   <view class="page">
     <!-- Doctor profile card -->
     <view class="profile-card">
-      <view class="avatar-placeholder">
+      <image
+        v-if="getAvatarUrl()"
+        class="avatar-img"
+        :src="getAvatarUrl()"
+        mode="aspectFill"
+      />
+      <view v-else class="avatar-placeholder">
         <text class="avatar-text">{{ getDoctorName().slice(0, 1) }}</text>
       </view>
       <view class="user-info">
@@ -63,7 +77,7 @@ function getDoctorName() {
         <view class="menu-item" @tap="handleAbout">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-blue">
-              <text class="menu-icon">ℹ</text>
+              <SvgIcon name="info" :size="20" color="#2563eb" />
             </view>
             <text class="menu-label">关于智慢康</text>
           </view>
@@ -87,7 +101,6 @@ function getDoctorName() {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   min-height: 100vh;
@@ -102,6 +115,13 @@ function getDoctorName() {
   align-items: center;
   gap: 32rpx;
   margin-bottom: 24rpx;
+}
+
+.avatar-img {
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 64rpx;
+  flex-shrink: 0;
 }
 
 .avatar-placeholder {

@@ -5,6 +5,10 @@ import { useUserStore } from './stores/user'
 onLaunch(() => {
   const userStore = useUserStore()
   userStore.initFromStorage()
+  // Refresh profile from API to keep avatar_url etc. up to date
+  if (userStore.isLoggedIn) {
+    userStore.loadProfile()
+  }
 })
 
 onShow(() => {
@@ -17,7 +21,6 @@ onHide(() => {
 </script>
 
 <style lang="scss">
-@import './uni.scss';
 
 /* 全局基础样式 */
 page {
@@ -94,4 +97,6 @@ view, text, image, scroll-view, input, textarea, button {
 .mb-base {
   margin-bottom: $spacing-base;
 }
+
+
 </style>

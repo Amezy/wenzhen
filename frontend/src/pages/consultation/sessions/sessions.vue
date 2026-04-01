@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '../../../stores/user'
 import { getConsultationSessions } from '../../../api/consultation'
+import { API_BASE_URL } from '../../../utils/constants'
+import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
@@ -68,7 +70,7 @@ async function loadMore() {
 
 function navigateToChat(session: SessionItem) {
   uni.navigateTo({
-    url: `/pages/consultation/chat/chat?sessionUid=${session.session_uid}&doctorName=${encodeURIComponent(session.doctor_nickname)}`,
+    url: `/pages/consultation/chat/chat?sessionUid=${session.session_uid}&doctorName=${encodeURIComponent(session.doctor_nickname)}&doctorAvatar=${encodeURIComponent(session.doctor_avatar || '')}`,
   })
 }
 
@@ -89,13 +91,19 @@ function formatTime(timeStr?: string) {
   return `${d.getMonth() + 1}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+function getPhotoUrl(url?: string) {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return API_BASE_URL + url
+}
+
 function getInitial(name: string) {
   return name ? name.slice(0, 1) : '医'
 }
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <!-- Header with new consultation button -->
     <view class="page-header">
       <text class="page-title">我的问诊</text>
@@ -114,7 +122,7 @@ function getInitial(name: string) {
 
     <!-- Empty state -->
     <view v-else-if="!loading && sessions.length === 0" class="empty-state">
-      <text class="empty-icon">&#x1F4AC;</text>
+      <SvgIcon name="message-circle" :size="48" color="#999"  />
       <text class="empty-title">还没有问诊记录</text>
       <view class="start-btn" @tap="navigateToDoctors">
         <text class="start-btn-text">立即咨询医生</text>
@@ -139,7 +147,7 @@ function getInitial(name: string) {
           <image
             v-if="session.doctor_avatar"
             class="avatar-img"
-            :src="session.doctor_avatar"
+            :src="getPhotoUrl(session.doctor_avatar)"
             mode="aspectFill"
           />
           <view v-else class="avatar-placeholder">
@@ -157,7 +165,7 @@ function getInitial(name: string) {
           <text class="msg-preview">{{ session.last_message || '点击进入问诊' }}</text>
         </view>
 
-        <text class="card-arrow">&#x203A;</text>
+        <SvgIcon name="chevron-right" :size="20" color="#999"  />
       </view>
 
       <view v-if="!hasMore && sessions.length > 0" class="no-more">
@@ -170,9 +178,10 @@ function getInitial(name: string) {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
+@use '../../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   background: $bg-color;
   display: flex;

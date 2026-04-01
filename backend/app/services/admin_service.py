@@ -134,22 +134,17 @@ async def get_patient_messages(
 async def get_doctors(
     db: AsyncSession, page: int = 1, page_size: int = 20
 ) -> tuple[list[dict], int]:
-    """List authorized doctors with their profiles."""
-    base_filter = [User.role == "doctor", DoctorProfile.is_active == True]
-
+    """List all doctors with their profiles (including inactive)."""
     count_stmt = (
         select(func.count())
-        .select_from(User)
-        .join(DoctorProfile, DoctorProfile.user_id == User.id)
-        .where(*base_filter)
+        .select_from(DoctorProfile)
     )
     total = (await db.execute(count_stmt)).scalar() or 0
 
     stmt = (
-        select(User, DoctorProfile)
-        .join(DoctorProfile, DoctorProfile.user_id == User.id)
-        .where(*base_filter)
-        .order_by(DoctorProfile.created_at.desc())
+        select(DoctorProfile, User)
+        .outerjoin(User, DoctorProfile.user_id == User.id)
+        .order_by(DoctorProfile.is_active.desc(), DoctorProfile.created_at.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )
@@ -157,12 +152,17 @@ async def get_doctors(
     rows = result.all()
 
     items = []
-    for user, profile in rows:
+    for profile, user in rows:
         items.append({
             "id": profile.id,
-            "user_id": user.id,
-            "nickname": user.nickname,
-            "avatar_url": user.avatar_url,
+            "user_id": profile.user_id,
+            "nickname": profile.nickname,
+            "avatar_url": profile.avatar_url or (user.avatar_url if user else None),
+            "phone": profile.phone,
+            "gender": profile.gender,
+            "birth_date": profile.birth_date,
+            "id_card": profile.id_card,
+            "is_bound": profile.user_id is not None,
             "title": profile.title,
             "specialty": profile.specialty,
             "hospital": profile.hospital,
@@ -178,20 +178,19 @@ async def get_doctors(
 async def authorize_doctor(
     db: AsyncSession, data: DoctorProfileCreate
 ) -> dict:
-    """Authorize a user as doctor: set role and create profile."""
-    stmt = select(User).where(User.id == data.user_id)
-    result = await db.execute(stmt)
-    user = result.scalar_one_or_none()
-    if user is None:
-        raise NotFoundError("用户不存在")
-
-    # Check if profile already exists
-    existing_stmt = select(DoctorProfile).where(DoctorProfile.user_id == data.user_id)
+    """Create a doctor profile with phone number (no user binding yet)."""
+    # Check if phone already exists
+    existing_stmt = select(DoctorProfile).where(DoctorProfile.phone == data.phone)
     existing = (await db.execute(existing_stmt)).scalar_one_or_none()
 
     if existing:
-        # Reactivate existing profile
+        # Reactivate if exists
         existing.is_active = True
+        if data.nickname:
+            existing.nickname = data.nickname
+        existing.gender = data.gender or existing.gender
+        existing.birth_date = data.birth_date or existing.birth_date
+        existing.id_card = data.id_card or existing.id_card
         existing.title = data.title or existing.title
         existing.specialty = data.specialty or existing.specialty
         existing.hospital = data.hospital or existing.hospital
@@ -200,7 +199,11 @@ async def authorize_doctor(
         profile = existing
     else:
         profile = DoctorProfile(
-            user_id=data.user_id,
+            phone=data.phone,
+            nickname=data.nickname or "医生",
+            gender=data.gender,
+            birth_date=data.birth_date,
+            id_card=data.id_card,
             title=data.title,
             specialty=data.specialty,
             hospital=data.hospital,
@@ -209,16 +212,19 @@ async def authorize_doctor(
         )
         db.add(profile)
 
-    user.role = "doctor"
     await db.commit()
     await db.refresh(profile)
-    await db.refresh(user)
 
     return {
         "id": profile.id,
-        "user_id": user.id,
-        "nickname": user.nickname,
-        "avatar_url": user.avatar_url,
+        "user_id": profile.user_id,
+        "nickname": profile.nickname,
+        "avatar_url": profile.avatar_url,
+        "phone": profile.phone,
+        "gender": profile.gender,
+        "birth_date": profile.birth_date,
+            "id_card": profile.id_card,
+        "is_bound": profile.user_id is not None,
         "title": profile.title,
         "specialty": profile.specialty,
         "hospital": profile.hospital,
@@ -230,33 +236,40 @@ async def authorize_doctor(
 
 
 async def update_doctor_profile(
-    db: AsyncSession, doctor_user_id: int, data: DoctorProfileUpdate
+    db: AsyncSession, doctor_profile_id: int, data: DoctorProfileUpdate
 ) -> dict:
-    """Update an existing doctor's profile."""
-    stmt = select(DoctorProfile).where(
-        DoctorProfile.user_id == doctor_user_id,
-        DoctorProfile.is_active == True,
+    """Update an existing doctor's profile by profile id."""
+    stmt = (
+        select(DoctorProfile, User)
+        .outerjoin(User, DoctorProfile.user_id == User.id)
+        .where(DoctorProfile.id == doctor_profile_id)
     )
-    result = await db.execute(stmt)
-    profile = result.scalar_one_or_none()
-    if profile is None:
+    result = (await db.execute(stmt)).one_or_none()
+    if result is None:
         raise NotFoundError("医生不存在")
 
+    profile, user = result
     update_data = data.model_dump(exclude_unset=True)
+    is_active = update_data.pop('is_active', None)
     for field, value in update_data.items():
         setattr(profile, field, value)
+
+    if is_active is not None:
+        profile.is_active = is_active
 
     await db.commit()
     await db.refresh(profile)
 
-    user_stmt = select(User).where(User.id == doctor_user_id)
-    user = (await db.execute(user_stmt)).scalar_one()
-
     return {
         "id": profile.id,
-        "user_id": user.id,
-        "nickname": user.nickname,
-        "avatar_url": user.avatar_url,
+        "user_id": profile.user_id,
+        "nickname": profile.nickname,
+        "avatar_url": profile.avatar_url or (user.avatar_url if user else None),
+        "phone": profile.phone,
+        "gender": profile.gender,
+        "birth_date": profile.birth_date,
+            "id_card": profile.id_card,
+        "is_bound": profile.user_id is not None,
         "title": profile.title,
         "specialty": profile.specialty,
         "hospital": profile.hospital,
@@ -267,21 +280,53 @@ async def update_doctor_profile(
     }
 
 
-async def revoke_doctor(db: AsyncSession, doctor_user_id: int) -> None:
-    """Revoke doctor authorization: set role back to patient, deactivate profile."""
-    stmt = select(User).where(User.id == doctor_user_id, User.role == "doctor")
-    result = await db.execute(stmt)
-    user = result.scalar_one_or_none()
-    if user is None:
+async def unbind_doctor(db: AsyncSession, doctor_profile_id: int) -> dict:
+    """Unbind a doctor profile from its linked WeChat user."""
+    stmt = (
+        select(DoctorProfile, User)
+        .outerjoin(User, DoctorProfile.user_id == User.id)
+        .where(DoctorProfile.id == doctor_profile_id)
+    )
+    result = (await db.execute(stmt)).one_or_none()
+    if result is None:
         raise NotFoundError("医生不存在")
 
-    user.role = "patient"
+    profile, user = result
+    if profile.user_id is None:
+        raise NotFoundError("该医生尚未绑定")
 
-    profile_stmt = select(DoctorProfile).where(DoctorProfile.user_id == doctor_user_id)
+    profile.user_id = None
+    await db.commit()
+    await db.refresh(profile)
+
+    return {
+        "id": profile.id,
+        "user_id": profile.user_id,
+        "nickname": profile.nickname,
+        "avatar_url": profile.avatar_url or (user.avatar_url if user else None),
+        "phone": profile.phone,
+        "gender": profile.gender,
+        "birth_date": profile.birth_date,
+        "id_card": profile.id_card,
+        "is_bound": profile.user_id is not None,
+        "title": profile.title,
+        "specialty": profile.specialty,
+        "hospital": profile.hospital,
+        "department": profile.department,
+        "introduction": profile.introduction,
+        "is_active": profile.is_active,
+        "created_at": profile.created_at,
+    }
+
+
+async def revoke_doctor(db: AsyncSession, doctor_profile_id: int) -> None:
+    """Revoke doctor authorization by profile id: delete doctor profile and reset user role."""
+    profile_stmt = select(DoctorProfile).where(DoctorProfile.id == doctor_profile_id)
     profile = (await db.execute(profile_stmt)).scalar_one_or_none()
-    if profile:
-        profile.is_active = False
+    if profile is None:
+        raise NotFoundError("医生不存在")
 
+    await db.delete(profile)
     await db.commit()
 
 

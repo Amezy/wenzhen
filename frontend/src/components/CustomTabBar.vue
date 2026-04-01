@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useUserStore } from '../stores/user'
+import SvgIcon from './SvgIcon.vue'
 
 const props = defineProps<{
   active: string
@@ -9,18 +10,19 @@ const props = defineProps<{
 const userStore = useUserStore()
 
 const patientTabs = [
-  { key: 'home', text: '首页' },
-  { key: 'sessions', text: '咨询' },
-  { key: 'profile', text: '我的' },
+  { key: 'home', text: '首页', icon: 'house' },
+  { key: 'sessions', text: 'AI助理', icon: 'message-square' },
+  { key: 'profile', text: '我的', icon: 'user' },
 ]
 
 const doctorPortalTabs = [
-  { key: 'doctor-consultations', text: '问诊列表' },
-  { key: 'doctor-profile', text: '我的' },
+  { key: 'doctor-consultations', text: '问诊列表', icon: 'message-circle' },
+  { key: 'doctor-articles', text: '科普文章', icon: 'file-text' },
+  { key: 'doctor-profile', text: '我的', icon: 'user' },
 ]
 
 const tabs = computed(() => {
-  if (userStore.isDoctor) return doctorPortalTabs
+  if (props.active.startsWith('doctor-')) return doctorPortalTabs
   return patientTabs
 })
 
@@ -29,6 +31,7 @@ const urlMap: Record<string, string> = {
   sessions: '/pages/sessions/sessions',
   profile: '/pages/profile/profile',
   'doctor-consultations': '/pages/doctor-portal/consultations/consultations',
+  'doctor-articles': '/pages/doctor-portal/articles/articles',
   'doctor-profile': '/pages/doctor-portal/profile/profile',
 }
 
@@ -37,76 +40,31 @@ function handleTabTap(key: string) {
   const url = urlMap[key] || '/pages/profile/profile'
   uni.reLaunch({ url })
 }
+
+const isPatientCare = computed(() => {
+  return userStore.careMode && !props.active.startsWith('doctor-')
+})
+
+function getIconColor(key: string) {
+  return props.active === key ? '#1a6dfa' : '#b0b0b0'
+}
 </script>
 
 <template>
-  <view class="tabbar">
+  <view :class="['tabbar', { 'tabbar-care': isPatientCare }]">
     <view
       v-for="tab in tabs"
       :key="tab.key"
       :class="['tabbar-item', active === tab.key ? 'tabbar-item-active' : '']"
       @tap="handleTabTap(tab.key)"
     >
-      <!-- Home icon -->
-      <view v-if="tab.key === 'home'" class="tab-icon">
-        <view :class="['icon-home', active === 'home' ? 'icon-active' : '']">
-          <view class="home-roof" />
-          <view class="home-body" />
-        </view>
-      </view>
-
-      <!-- Sessions/Chat icon -->
-      <view v-else-if="tab.key === 'sessions'" class="tab-icon">
-        <view :class="['icon-chat', active === 'sessions' ? 'icon-active' : '']">
-          <view class="chat-bubble" />
-          <view class="chat-tail" />
-        </view>
-      </view>
-
-      <!-- Doctor consultations icon (chat bubble) -->
-      <view v-else-if="tab.key === 'doctor-consultations'" class="tab-icon">
-        <view :class="['icon-chat', active === 'doctor-consultations' ? 'icon-active' : '']">
-          <view class="chat-bubble" />
-          <view class="chat-tail" />
-        </view>
-      </view>
-
-      <!-- Doctor profile icon (same as profile) -->
-      <view v-else-if="tab.key === 'doctor-profile'" class="tab-icon">
-        <view :class="['icon-profile', active === 'doctor-profile' ? 'icon-active' : '']">
-          <view class="profile-head" />
-          <view class="profile-body" />
-        </view>
-      </view>
-
-      <!-- Patients icon -->
-      <view v-else-if="tab.key === 'patients'" class="tab-icon">
-        <view :class="['icon-patients', active === 'patients' ? 'icon-active' : '']">
-          <view class="patient-head" />
-          <view class="patient-body" />
-          <view class="patient-head2" />
-          <view class="patient-body2" />
-        </view>
-      </view>
-
-      <!-- Profile icon -->
-      <view v-else-if="tab.key === 'profile'" class="tab-icon">
-        <view :class="['icon-profile', active === 'profile' ? 'icon-active' : '']">
-          <view class="profile-head" />
-          <view class="profile-body" />
-        </view>
-      </view>
-
+      <SvgIcon :name="tab.icon" :size="isPatientCare ? 28 : 22" :color="getIconColor(tab.key)" />
       <text :class="['tabbar-text', active === tab.key ? 'tabbar-text-active' : '']">{{ tab.text }}</text>
     </view>
   </view>
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
-
-$icon-inactive: #b0b0b0;
-$icon-active: $primary-color;
 
 .tabbar {
   position: fixed;
@@ -130,196 +88,25 @@ $icon-active: $primary-color;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4rpx;
+  gap: 6rpx;
   padding-top: 10rpx;
-}
-
-.tab-icon {
-  width: 48rpx;
-  height: 48rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .tabbar-text {
   font-size: 20rpx;
-  color: $icon-inactive;
+  color: #b0b0b0;
   line-height: 1;
   font-weight: 400;
 }
 
 .tabbar-text-active {
-  color: $icon-active;
+  color: $primary-color;
   font-weight: 600;
 }
 
-/* ========== Home Icon ========== */
-.icon-home {
-  position: relative;
-  width: 40rpx;
-  height: 38rpx;
-}
-
-.home-roof {
-  position: absolute;
-  top: 2rpx;
-  left: 50%;
-  transform: translateX(-50%) rotate(45deg);
-  width: 24rpx;
-  height: 24rpx;
-  border: 3rpx solid $icon-inactive;
-  border-right: none;
-  border-bottom: none;
-}
-
-.home-body {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 30rpx;
-  height: 18rpx;
-  border: 3rpx solid $icon-inactive;
-  border-top: none;
-  border-radius: 0 0 4rpx 4rpx;
-}
-
-.icon-home.icon-active {
-  .home-roof {
-    border-color: $icon-active;
-  }
-  .home-body {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.1);
-  }
-}
-
-/* ========== Chat Icon ========== */
-.icon-chat {
-  position: relative;
-  width: 40rpx;
-  height: 38rpx;
-}
-
-.chat-bubble {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 36rpx;
-  height: 28rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 16rpx 16rpx 16rpx 4rpx;
-}
-
-.chat-tail {
-  display: none;
-}
-
-.icon-chat.icon-active {
-  .chat-bubble {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.1);
-  }
-}
-
-/* ========== Patients Icon ========== */
-.icon-patients {
-  position: relative;
-  width: 44rpx;
-  height: 36rpx;
-}
-
-.patient-head {
-  position: absolute;
-  top: 0;
-  left: 10rpx;
-  width: 14rpx;
-  height: 14rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 50%;
-}
-
-.patient-body {
-  position: absolute;
-  bottom: 0;
-  left: 4rpx;
-  width: 26rpx;
-  height: 14rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 14rpx 14rpx 0 0;
-  border-bottom: none;
-}
-
-.patient-head2 {
-  position: absolute;
-  top: 2rpx;
-  right: 6rpx;
-  width: 12rpx;
-  height: 12rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 50%;
-}
-
-.patient-body2 {
-  position: absolute;
-  bottom: 0;
-  right: 2rpx;
-  width: 22rpx;
-  height: 12rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 12rpx 12rpx 0 0;
-  border-bottom: none;
-}
-
-.icon-patients.icon-active {
-  .patient-head, .patient-body, .patient-head2, .patient-body2 {
-    border-color: $icon-active;
-  }
-  .patient-body, .patient-body2 {
-    background: rgba($icon-active, 0.1);
-  }
-}
-
-/* ========== Profile Icon ========== */
-.icon-profile {
-  position: relative;
-  width: 36rpx;
-  height: 38rpx;
-}
-
-.profile-head {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 16rpx;
-  height: 16rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 50%;
-}
-
-.profile-body {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 32rpx;
-  height: 16rpx;
-  border: 3rpx solid $icon-inactive;
-  border-radius: 16rpx 16rpx 0 0;
-  border-bottom: none;
-}
-
-.icon-profile.icon-active {
-  .profile-head {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.15);
-  }
-  .profile-body {
-    border-color: $icon-active;
-    background: rgba($icon-active, 0.1);
+.tabbar-care {
+  .tabbar-text {
+    font-size: 28rpx;
   }
 }
 </style>

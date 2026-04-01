@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, auth, chat, consultation, doctor_portal, health_profile, sessions
+from app.api import admin, article, auth, chat, consultation, doctor_portal, feedback, health_profile, sessions, suggested_question
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 
@@ -39,9 +39,12 @@ app.include_router(auth.router)
 app.include_router(sessions.router)
 app.include_router(chat.router)
 app.include_router(health_profile.router)
+app.include_router(article.router)
 app.include_router(admin.router)
 app.include_router(doctor_portal.router)
 app.include_router(consultation.router)
+app.include_router(suggested_question.router)
+app.include_router(feedback.router)
 
 
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

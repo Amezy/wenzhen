@@ -159,7 +159,6 @@ function getPatientInitial() {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   height: 100vh;

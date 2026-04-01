@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.core.exceptions import NotFoundError
 from app.models.doctor_profile import DoctorProfile
 from app.models.user import User
+from app.schemas.article import ArticleCreate, ArticleListResponse, ArticleResponse, ArticleUpdate
 from app.schemas.auth import UserProfile
 from app.schemas.doctor_profile import (
     DoctorListResponse,
@@ -22,7 +23,15 @@ from app.schemas.doctor_profile import (
 from app.schemas.health_profile import HealthProfileResponse
 from app.schemas.message import MessageListResponse, MessageResponse
 from app.schemas.session import SessionListResponse, SessionResponse
-from app.services import admin_service
+from app.schemas.feedback import FeedbackListResponse, FeedbackResponse, FeedbackUpdate
+from app.schemas.suggested_question import (
+    AIGenerateRequest,
+    SuggestedQuestionCreate,
+    SuggestedQuestionListResponse,
+    SuggestedQuestionResponse,
+    SuggestedQuestionUpdate,
+)
+from app.services import admin_service, article_service, feedback_service, suggested_question_service
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -160,6 +169,16 @@ async def update_doctor(
     return DoctorProfileResponse(**result)
 
 
+@router.post("/doctors/{doctor_id}/unbind", response_model=DoctorProfileResponse)
+async def unbind_doctor(
+    doctor_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await admin_service.unbind_doctor(db, doctor_id)
+    return DoctorProfileResponse(**result)
+
+
 @router.delete("/doctors/{doctor_id}")
 async def revoke_doctor(
     doctor_id: int,
@@ -177,13 +196,20 @@ async def upload_doctor_photo(
     _admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    # Check doctor exists before writing file
+    stmt = sa_select(DoctorProfile).where(DoctorProfile.id == doctor_id)
+    result = await db.execute(stmt)
+    profile = result.scalar_one_or_none()
+    if profile is None:
+        raise NotFoundError("医生不存在")
+
+    if file.content_type not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG 图片")
     content = await file.read()
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="文件大小不能超过5MB")
 
-    ext = "jpg"
-    if file.content_type == "image/png":
-        ext = "png"
+    ext = "png" if file.content_type == "image/png" else "jpg"
     filename = f"doctor_{doctor_id}_{uuid.uuid4().hex[:8]}.{ext}"
     photo_dir = os.path.join(settings.UPLOAD_DIR, "doctors")
     os.makedirs(photo_dir, exist_ok=True)
@@ -193,15 +219,7 @@ async def upload_doctor_photo(
 
     avatar_url = f"/uploads/doctors/{filename}"
 
-    stmt = sa_select(DoctorProfile).where(DoctorProfile.id == doctor_id)
-    result = await db.execute(stmt)
-    profile = result.scalar_one_or_none()
-    if profile is None:
-        raise NotFoundError("医生不存在")
-
-    user_stmt = sa_select(User).where(User.id == profile.user_id)
-    user = (await db.execute(user_stmt)).scalar_one()
-    user.avatar_url = avatar_url
+    profile.avatar_url = avatar_url
     await db.commit()
 
     return {"avatar_url": avatar_url}
@@ -255,5 +273,294 @@ async def delete_admin(
     _super: User = Depends(require_super_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    if admin_id == _super.id:
+        raise HTTPException(status_code=400, detail="不能删除自己的账号")
     await admin_service.delete_admin(db, admin_id)
     return {"message": "管理员已删除"}
+
+
+# ── Article management ──
+
+
+@router.get("/articles", response_model=ArticleListResponse)
+async def list_articles(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    status: str | None = Query(None),
+    search: str | None = Query(None, max_length=100),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all articles with optional filters."""
+    items, total = await article_service.get_articles(
+        db, page=page, page_size=page_size, status=status, search=search,
+    )
+    return ArticleListResponse(
+        total=total, page=page, page_size=page_size,
+        items=[ArticleResponse(**item) for item in items],
+    )
+
+
+@router.post("/articles", response_model=ArticleResponse)
+async def create_article(
+    body: ArticleCreate,
+    admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin creates an article (published directly)."""
+    result = await article_service.create_article(db, admin.id, body, status="published")
+    return ArticleResponse(**result)
+
+
+@router.put("/articles/{article_id}", response_model=ArticleResponse)
+async def update_article(
+    article_id: int,
+    body: ArticleUpdate,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin edits any article."""
+    result = await article_service.update_article(db, article_id, body)
+    return ArticleResponse(**result)
+
+
+@router.delete("/articles/{article_id}")
+async def delete_article(
+    article_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin deletes any article."""
+    await article_service.delete_article(db, article_id)
+    return {"message": "文章已删除"}
+
+
+@router.post("/articles/{article_id}/images")
+async def upload_article_image(
+    article_id: int,
+    file: UploadFile = File(...),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin uploads a content image for an article."""
+    existing = await article_service.get_article_by_id(db, article_id)
+    if existing is None:
+        raise NotFoundError("文章不存在")
+
+    if file.content_type not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG 图片")
+
+    file_content = await file.read()
+    if len(file_content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="文件大小不能超过 10MB")
+
+    ext = "png" if file.content_type == "image/png" else "jpg"
+    filename = f"article_{article_id}_{uuid.uuid4().hex[:8]}.{ext}"
+    img_dir = os.path.join(settings.UPLOAD_DIR, "articles")
+    os.makedirs(img_dir, exist_ok=True)
+    filepath = os.path.join(img_dir, filename)
+    with open(filepath, "wb") as f:
+        f.write(file_content)
+
+    return {"url": f"/uploads/articles/{filename}"}
+
+
+@router.post("/articles/{article_id}/cover")
+async def upload_article_cover(
+    article_id: int,
+    file: UploadFile = File(...),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Admin uploads cover image for an article."""
+    existing = await article_service.get_article_by_id(db, article_id)
+    if existing is None:
+        raise NotFoundError("文章不存在")
+
+    if file.content_type not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG 图片")
+
+    file_content = await file.read()
+    if len(file_content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="文件大小不能超过 5MB")
+
+    ext = "png" if file.content_type == "image/png" else "jpg"
+    filename = f"cover_{article_id}_{uuid.uuid4().hex[:8]}.{ext}"
+    cover_dir = os.path.join(settings.UPLOAD_DIR, "articles")
+    os.makedirs(cover_dir, exist_ok=True)
+    filepath = os.path.join(cover_dir, filename)
+    with open(filepath, "wb") as f:
+        f.write(file_content)
+
+    cover_url = f"/uploads/articles/{filename}"
+    await article_service.update_article(db, article_id, ArticleUpdate(cover_image_url=cover_url))
+    return {"cover_image_url": cover_url}
+
+
+# ── Suggested questions management ──
+
+
+@router.get("/questions", response_model=SuggestedQuestionListResponse)
+async def list_questions(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await suggested_question_service.get_questions(db, page, page_size)
+    return SuggestedQuestionListResponse(
+        total=total,
+        page=page,
+        page_size=page_size,
+        items=[SuggestedQuestionResponse.model_validate(q) for q in items],
+    )
+
+
+@router.post("/questions", response_model=SuggestedQuestionResponse)
+async def create_question(
+    body: SuggestedQuestionCreate,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    question = await suggested_question_service.create_question(db, body)
+    return SuggestedQuestionResponse.model_validate(question)
+
+
+@router.put("/questions/{question_id}", response_model=SuggestedQuestionResponse)
+async def update_question(
+    question_id: int,
+    body: SuggestedQuestionUpdate,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    question = await suggested_question_service.update_question(db, question_id, body)
+    return SuggestedQuestionResponse.model_validate(question)
+
+
+@router.delete("/questions/{question_id}")
+async def delete_question(
+    question_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    await suggested_question_service.delete_question(db, question_id)
+    return {"message": "问题已删除"}
+
+
+class BatchDeleteRequest(BaseModel):
+    ids: list[int]
+
+
+@router.post("/questions/batch-delete")
+async def batch_delete_questions(
+    body: BatchDeleteRequest,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    count = await suggested_question_service.batch_delete_questions(db, body.ids)
+    return {"message": f"已删除 {count} 条", "count": count}
+
+
+@router.post("/questions/clear-all")
+async def clear_all_questions(
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    count = await suggested_question_service.clear_all_questions(db)
+    return {"message": f"已清空 {count} 条", "count": count}
+
+
+@router.post("/questions/ai-generate", response_model=list[SuggestedQuestionResponse])
+async def ai_generate_questions(
+    body: AIGenerateRequest,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    questions = await suggested_question_service.ai_generate_questions(db, body.count)
+    return [SuggestedQuestionResponse.model_validate(q) for q in questions]
+
+
+@router.post("/articles/{article_id}/approve", response_model=ArticleResponse)
+async def approve_article(
+    article_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Approve a pending article."""
+    result = await article_service.approve_article(db, article_id)
+    return ArticleResponse(**result)
+
+
+@router.post("/articles/{article_id}/reject", response_model=ArticleResponse)
+async def reject_article(
+    article_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Reject a pending article."""
+    result = await article_service.reject_article(db, article_id)
+    return ArticleResponse(**result)
+
+
+@router.post("/articles/{article_id}/publish", response_model=ArticleResponse)
+async def publish_article(
+    article_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Publish an article (any status → published)."""
+    result = await article_service.publish_article(db, article_id)
+    return ArticleResponse(**result)
+
+
+@router.post("/articles/{article_id}/unpublish", response_model=ArticleResponse)
+async def unpublish_article(
+    article_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """Unpublish / take down an article (any status → draft)."""
+    result = await article_service.unpublish_article(db, article_id)
+    return ArticleResponse(**result)
+
+
+# ── Feedback management ──
+
+
+@router.get("/feedback", response_model=FeedbackListResponse)
+async def list_feedbacks(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    status: str | None = Query(None),
+    category: str | None = Query(None),
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await feedback_service.get_all_feedbacks(
+        db, page=page, page_size=page_size, status=status, category=category,
+    )
+    return FeedbackListResponse(
+        total=total, page=page, page_size=page_size,
+        items=[FeedbackResponse(**item) for item in items],
+    )
+
+
+@router.put("/feedback/{feedback_id}", response_model=FeedbackResponse)
+async def update_feedback(
+    feedback_id: int,
+    body: FeedbackUpdate,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await feedback_service.update_feedback(db, feedback_id, body)
+    return FeedbackResponse(**result)
+
+
+@router.delete("/feedback/{feedback_id}")
+async def delete_feedback(
+    feedback_id: int,
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    await feedback_service.delete_feedback(db, feedback_id)
+    return {"message": "反馈已删除"}

@@ -4,6 +4,7 @@ import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import SessionCard from '../../components/SessionCard.vue'
 import { useSessionStore } from '../../stores/session'
 import { useUserStore } from '../../stores/user'
+import SvgIcon from '../../components/SvgIcon.vue'
 
 const sessionStore = useSessionStore()
 const userStore = useUserStore()
@@ -103,28 +104,36 @@ async function handleDeleteSession(sessionUid: string) {
 
           <view class="welcome-tips">
             <view class="tip-item">
-              <text class="tip-icon">💊</text>
+              <view class="tip-icon-wrap">
+                <SvgIcon name="pill" :size="22" color="#1a6dfa"  />
+              </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">用药咨询</text>
                 <text class="tip-desc">慢性病药物搭配与注意事项</text>
               </view>
             </view>
             <view class="tip-item">
-              <text class="tip-icon">🥗</text>
+              <view class="tip-icon-wrap">
+                <SvgIcon name="salad" :size="22" color="#43a047"  />
+              </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">饮食建议</text>
                 <text class="tip-desc">科学膳食方案与营养指导</text>
               </view>
             </view>
             <view class="tip-item">
-              <text class="tip-icon">🏃</text>
+              <view class="tip-icon-wrap">
+                <SvgIcon name="dumbbell" :size="22" color="#f57c00"  />
+              </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">运动方案</text>
                 <text class="tip-desc">适合慢性病患者的康复运动</text>
               </view>
             </view>
             <view class="tip-item">
-              <text class="tip-icon">❤️</text>
+              <view class="tip-icon-wrap">
+                <SvgIcon name="heart-pulse" :size="22" color="#e53935"  />
+              </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">康复指导</text>
                 <text class="tip-desc">高血压、糖尿病等日常管理</text>
@@ -176,7 +185,6 @@ async function handleDeleteSession(sessionUid: string) {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
 
 .page {
   height: 100vh;
@@ -271,8 +279,12 @@ async function handleDeleteSession(sessionUid: string) {
   box-shadow: $shadow-sm;
 }
 
-.tip-icon {
-  font-size: 44rpx;
+.tip-icon-wrap {
+  width: 44rpx;
+  height: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 

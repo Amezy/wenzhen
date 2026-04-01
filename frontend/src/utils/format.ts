@@ -47,9 +47,12 @@ export function formatTime(dateStr: string): string {
 export function formatMessageTime(dateStr: string): string {
   if (!dateStr) return ''
   const date = new Date(normalizeTimestamp(dateStr))
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
   const hours = String(date.getHours()).padStart(2, '0')
   const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${hours}:${minutes}`
+  return `${y}-${m}-${d} ${hours}:${minutes}`
 }
 
 /**

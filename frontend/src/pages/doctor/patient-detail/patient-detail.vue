@@ -2,6 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useUserStore } from '../../../stores/user'
 import { getPatientProfile, getPatientSessions } from '../../../api/doctor'
+import SvgIcon from '../../../components/SvgIcon.vue'
 import type { HealthProfile } from '../../../types/health-profile'
 
 const userStore = useUserStore()
@@ -280,7 +281,10 @@ function parseDiseases(raw: string | null | undefined): string[] {
               <text class="session-preview">{{ session.last_message || '暂无消息' }}</text>
               <view class="session-footer">
                 <text class="session-count">共 {{ session.message_count }} 条消息</text>
-                <text class="session-arrow">查看详情 &#x203A;</text>
+                <view class="session-arrow-wrap">
+                  <text class="session-arrow">查看详情</text>
+                  <SvgIcon name="chevron-right" :size="14" color="#1a6dfa"  />
+                </view>
               </view>
             </view>
           </view>
@@ -293,7 +297,6 @@ function parseDiseases(raw: string | null | undefined): string[] {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   height: 100vh;
@@ -543,6 +546,12 @@ function parseDiseases(raw: string | null | undefined): string[] {
 .session-count {
   font-size: $font-size-xs;
   color: $text-placeholder;
+}
+
+.session-arrow-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2rpx;
 }
 
 .session-arrow {

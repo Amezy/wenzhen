@@ -4,6 +4,7 @@ import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import CustomTabBar from '../../../components/CustomTabBar.vue'
 import { useUserStore } from '../../../stores/user'
 import { getPatients, getDoctorStats, type DoctorStats } from '../../../api/doctor'
+import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
@@ -128,7 +129,7 @@ function getInitial(name: string) {
     <!-- Search bar -->
     <view class="search-bar">
       <view class="search-input-wrap">
-        <text class="search-icon">&#x1F50D;</text>
+        <SvgIcon name="search" :size="14" color="#999" class="search-icon-svg"  />
         <input
           v-model="searchText"
           class="search-input"
@@ -150,7 +151,7 @@ function getInitial(name: string) {
 
     <!-- Empty state -->
     <view v-else-if="!loading && patients.length === 0" class="empty-state">
-      <text class="empty-icon">&#x1F465;</text>
+      <SvgIcon name="users" :size="48" color="#999"  />
       <text class="empty-title">{{ searchText ? '未找到匹配的患者' : '暂无患者数据' }}</text>
     </view>
 
@@ -194,7 +195,7 @@ function getInitial(name: string) {
           <text v-if="patient.phone" class="patient-phone">{{ patient.phone }}</text>
         </view>
 
-        <text class="card-arrow">&#x203A;</text>
+        <SvgIcon name="chevron-right" :size="20" color="#999"  />
       </view>
 
       <view v-if="!hasMore && patients.length > 0" class="no-more">
@@ -209,7 +210,6 @@ function getInitial(name: string) {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   height: 100vh;
@@ -265,8 +265,7 @@ function getInitial(name: string) {
   box-shadow: $shadow-sm;
 }
 
-.search-icon {
-  font-size: 28rpx;
+.search-icon-svg {
   margin-right: 12rpx;
   flex-shrink: 0;
 }

@@ -1,4 +1,4 @@
-import { TOKEN_KEY, USER_INFO_KEY } from './constants'
+import { TOKEN_KEY, USER_INFO_KEY, CARE_MODE_KEY } from './constants'
 import type { UserInfo } from '../types/user'
 
 export function getToken(): string {
@@ -29,6 +29,14 @@ export function setUserInfo(userInfo: UserInfo): void {
 
 export function removeUserInfo(): void {
   uni.removeStorageSync(USER_INFO_KEY)
+}
+
+export function getCareMode(): boolean {
+  return uni.getStorageSync(CARE_MODE_KEY) === true
+}
+
+export function setCareMode(val: boolean): void {
+  uni.setStorageSync(CARE_MODE_KEY, val)
 }
 
 export function clearAll(): void {

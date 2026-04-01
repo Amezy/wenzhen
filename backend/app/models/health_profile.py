@@ -1,6 +1,6 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, String, Text
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -18,9 +18,11 @@ class HealthProfile(Base):
     bmi: Mapped[float | None] = mapped_column(Float, nullable=True)
     blood_type: Mapped[str | None] = mapped_column(String(8), nullable=True)
     gender: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     chronic_diseases: Mapped[str | None] = mapped_column(Text, nullable=True)
     allergies: Mapped[str | None] = mapped_column(Text, nullable=True)
     current_medications: Mapped[str | None] = mapped_column(Text, nullable=True)
+    surgery_history: Mapped[str | None] = mapped_column(Text, nullable=True)
     medical_history: Mapped[str | None] = mapped_column(Text, nullable=True)
     recent_reports: Mapped[str | None] = mapped_column(Text, nullable=True)
     diet_habits: Mapped[str | None] = mapped_column(Text, nullable=True)

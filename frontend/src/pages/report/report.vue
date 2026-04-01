@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { uploadReport } from '../../api/report'
+import { useUserStore } from '../../stores/user'
+import SvgIcon from '../../components/SvgIcon.vue'
+
+const userStore = useUserStore()
 
 function goBack() {
   uni.navigateBack()
@@ -78,7 +82,7 @@ async function doUpload(filePath: string) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <scroll-view class="scroll" scroll-y>
       <!-- Banner -->
       <view class="banner">
@@ -154,39 +158,25 @@ async function doUpload(filePath: string) {
         <view class="upload-options">
           <view class="upload-option" @tap="pickFromAlbum">
             <view class="upload-icon-wrap">
-              <view class="css-icon icon-album">
-                <view class="album-frame" />
-                <view class="album-mountain" />
-                <view class="album-sun" />
-              </view>
+              <SvgIcon name="image" :size="28" color="#1a6dfa" />
             </view>
             <text class="upload-label">相册</text>
           </view>
           <view class="upload-option" @tap="takePhoto">
             <view class="upload-icon-wrap">
-              <view class="css-icon icon-camera">
-                <view class="camera-top" />
-                <view class="camera-body" />
-                <view class="camera-lens" />
-              </view>
+              <SvgIcon name="camera" :size="28" color="#1a6dfa" />
             </view>
             <text class="upload-label">拍照</text>
           </view>
           <view class="upload-option" @tap="pickFile">
             <view class="upload-icon-wrap">
-              <view class="css-icon icon-folder">
-                <view class="folder-tab" />
-                <view class="folder-body" />
-              </view>
+              <SvgIcon name="folder" :size="28" color="#1a6dfa" />
             </view>
             <text class="upload-label">本机文件</text>
           </view>
           <view class="upload-option" @tap="pickWechatFile">
             <view class="upload-icon-wrap">
-              <view class="css-icon icon-wechat">
-                <view class="wechat-bubble" />
-                <view class="wechat-bubble2" />
-              </view>
+              <SvgIcon name="message-circle" :size="28" color="#1a6dfa" />
             </view>
             <text class="upload-label">微信文件</text>
           </view>
@@ -216,9 +206,10 @@ async function doUpload(filePath: string) {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
+@use '../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -495,141 +486,6 @@ async function doUpload(filePath: string) {
 .upload-label {
   font-size: $font-size-sm;
   color: $text-primary;
-}
-
-/* CSS Icons */
-$icon-color: #5b8def;
-
-.css-icon {
-  position: relative;
-}
-
-/* Album icon */
-.icon-album {
-  width: 44rpx;
-  height: 36rpx;
-}
-
-.album-frame {
-  width: 44rpx;
-  height: 36rpx;
-  border: 3rpx solid $icon-color;
-  border-radius: 6rpx;
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-
-.album-mountain {
-  position: absolute;
-  bottom: 6rpx;
-  left: 8rpx;
-  width: 0;
-  height: 0;
-  border-left: 12rpx solid transparent;
-  border-right: 12rpx solid transparent;
-  border-bottom: 14rpx solid $icon-color;
-  transform: rotate(180deg);
-}
-
-.album-sun {
-  position: absolute;
-  top: 8rpx;
-  right: 8rpx;
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: $icon-color;
-}
-
-/* Camera icon */
-.icon-camera {
-  width: 44rpx;
-  height: 38rpx;
-}
-
-.camera-top {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 18rpx;
-  height: 8rpx;
-  background: $icon-color;
-  border-radius: 4rpx 4rpx 0 0;
-}
-
-.camera-body {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 44rpx;
-  height: 30rpx;
-  border: 3rpx solid $icon-color;
-  border-radius: 6rpx;
-}
-
-.camera-lens {
-  position: absolute;
-  bottom: 7rpx;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 16rpx;
-  height: 16rpx;
-  border: 3rpx solid $icon-color;
-  border-radius: 50%;
-}
-
-/* Folder icon */
-.icon-folder {
-  width: 44rpx;
-  height: 36rpx;
-}
-
-.folder-tab {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 20rpx;
-  height: 10rpx;
-  background: $icon-color;
-  border-radius: 4rpx 4rpx 0 0;
-}
-
-.folder-body {
-  position: absolute;
-  top: 8rpx;
-  left: 0;
-  width: 44rpx;
-  height: 28rpx;
-  border: 3rpx solid $icon-color;
-  border-radius: 4rpx 6rpx 6rpx 6rpx;
-}
-
-/* WeChat icon */
-.icon-wechat {
-  width: 44rpx;
-  height: 38rpx;
-}
-
-.wechat-bubble {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 28rpx;
-  height: 22rpx;
-  border: 3rpx solid $icon-color;
-  border-radius: 12rpx 12rpx 12rpx 2rpx;
-}
-
-.wechat-bubble2 {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 24rpx;
-  height: 18rpx;
-  border: 3rpx solid $icon-color;
-  border-radius: 12rpx 12rpx 2rpx 12rpx;
 }
 
 /* Bottom panel */

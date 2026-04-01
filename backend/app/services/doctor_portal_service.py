@@ -1,46 +1,59 @@
+import json
 import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sqlalchemy.orm import aliased
+
 from app.core.exceptions import ForbiddenError, NotFoundError
+from app.models.doctor_profile import DoctorProfile
 from app.models.message import Message
 from app.models.session import Session
 from app.models.user import User
 
 
+async def _get_doctor_profile_id(db: AsyncSession, user_id: int) -> int:
+    """Look up the doctor profile id for a given user."""
+    profile = (await db.execute(
+        select(DoctorProfile.id).where(
+            DoctorProfile.user_id == user_id,
+            DoctorProfile.is_active == True,
+        )
+    )).scalar_one_or_none()
+    if profile is None:
+        raise NotFoundError("医生档案不存在")
+    return profile
+
+
 async def get_doctor_stats(db: AsyncSession, doctor_id: int) -> dict:
     """Get stats for a specific doctor's consultations."""
+    profile_id = await _get_doctor_profile_id(db, doctor_id)
+
+    base_filter = [
+        Session.doctor_profile_id == profile_id,
+        Session.session_type == "doctor",
+        Session.is_deleted == False,
+    ]
+
     consultation_count = (await db.execute(
         select(func.count())
         .select_from(Session)
-        .where(
-            Session.doctor_id == doctor_id,
-            Session.session_type == "doctor",
-            Session.is_deleted == False,
-        )
+        .where(*base_filter)
     )).scalar() or 0
 
     patient_count = (await db.execute(
         select(func.count(func.distinct(Session.user_id)))
         .select_from(Session)
-        .where(
-            Session.doctor_id == doctor_id,
-            Session.session_type == "doctor",
-            Session.is_deleted == False,
-        )
+        .where(*base_filter)
     )).scalar() or 0
 
     message_count = (await db.execute(
         select(func.count())
         .select_from(Message)
         .join(Session, Message.session_id == Session.id)
-        .where(
-            Session.doctor_id == doctor_id,
-            Session.session_type == "doctor",
-            Session.is_deleted == False,
-        )
+        .where(*base_filter)
     )).scalar() or 0
 
     return {
@@ -52,10 +65,12 @@ async def get_doctor_stats(db: AsyncSession, doctor_id: int) -> dict:
 
 async def get_consultations(
     db: AsyncSession, doctor_id: int, page: int = 1, page_size: int = 20
-) -> tuple[list[Session], int]:
-    """List consultation sessions for a doctor."""
+) -> tuple[list[dict], int]:
+    """List consultation sessions for a doctor with patient info and last message."""
+    profile_id = await _get_doctor_profile_id(db, doctor_id)
+
     base_filter = [
-        Session.doctor_id == doctor_id,
+        Session.doctor_profile_id == profile_id,
         Session.session_type == "doctor",
         Session.is_deleted == False,
     ]
@@ -64,8 +79,27 @@ async def get_consultations(
         select(func.count()).select_from(Session).where(*base_filter)
     )).scalar() or 0
 
+    # Subquery for last message content per session
+    LastMsg = aliased(Message)
+    last_msg_subq = (
+        select(LastMsg.content)
+        .where(LastMsg.session_id == Session.id)
+        .order_by(LastMsg.created_at.desc())
+        .limit(1)
+        .correlate(Session)
+        .scalar_subquery()
+        .label("last_message")
+    )
+
+    PatientUser = aliased(User)
     stmt = (
-        select(Session)
+        select(
+            Session,
+            PatientUser.nickname.label("patient_nickname"),
+            PatientUser.avatar_url.label("patient_avatar"),
+            last_msg_subq,
+        )
+        .outerjoin(PatientUser, Session.user_id == PatientUser.id)
         .where(*base_filter)
         .order_by(
             Session.last_message_at.is_(None),
@@ -76,8 +110,22 @@ async def get_consultations(
         .limit(page_size)
     )
     result = await db.execute(stmt)
-    sessions = list(result.scalars().all())
-    return sessions, total
+    rows = result.all()
+
+    items = []
+    for session, patient_nickname, patient_avatar, last_message in rows:
+        items.append({
+            "id": session.id,
+            "session_uid": session.session_uid,
+            "title": session.title,
+            "message_count": session.message_count,
+            "last_message_at": session.last_message_at,
+            "last_message": last_message,
+            "created_at": session.created_at,
+            "patient_nickname": patient_nickname or "",
+            "patient_avatar": patient_avatar,
+        })
+    return items, total
 
 
 async def get_consultation_messages(
@@ -125,13 +173,39 @@ async def reply_to_consultation(
     return message
 
 
+async def reply_with_image(
+    db: AsyncSession, doctor_id: int, session_uid: str, filename: str
+) -> Message:
+    """Doctor sends an image message in a consultation session."""
+    session = await _get_doctor_session(db, doctor_id, session_uid)
+
+    content = json.dumps({"type": "chat_image", "filename": filename})
+    message = Message(
+        message_uid=str(uuid.uuid4()),
+        session_id=session.id,
+        user_id=doctor_id,
+        role="assistant",
+        content=content,
+    )
+    db.add(message)
+
+    session.message_count = (session.message_count or 0) + 1
+    session.last_message_at = datetime.now(timezone.utc)
+
+    await db.commit()
+    await db.refresh(message)
+    return message
+
+
 async def _get_doctor_session(
     db: AsyncSession, doctor_id: int, session_uid: str
 ) -> Session:
     """Verify and return a session that belongs to the given doctor."""
+    profile_id = await _get_doctor_profile_id(db, doctor_id)
+
     stmt = select(Session).where(
         Session.session_uid == session_uid,
-        Session.doctor_id == doctor_id,
+        Session.doctor_profile_id == profile_id,
         Session.session_type == "doctor",
         Session.is_deleted == False,
     )

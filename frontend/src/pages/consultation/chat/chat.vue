@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
 import { useUserStore } from '../../../stores/user'
-import { getConsultationMessages, sendMessage } from '../../../api/consultation'
+import { getConsultationMessages, sendMessage, uploadConsultationImage } from '../../../api/consultation'
 import { formatMessageTime } from '../../../utils/format'
+import { API_BASE_URL } from '../../../utils/constants'
 import MessageBubble from '../../../components/MessageBubble.vue'
+import InputBar from '../../../components/InputBar.vue'
 
 const userStore = useUserStore()
 
@@ -17,13 +19,13 @@ interface MessageItem {
 
 const sessionUid = ref('')
 const doctorName = ref('')
+const doctorAvatar = ref('')
 const messages = ref<MessageItem[]>([])
 const loading = ref(false)
 const sending = ref(false)
 const page = ref(1)
 const hasMore = ref(true)
 const PAGE_SIZE = 50
-const inputContent = ref('')
 const scrollToMessage = ref('')
 
 onMounted(async () => {
@@ -37,6 +39,8 @@ onMounted(async () => {
   const options = currentPage?.options || {}
   sessionUid.value = options.sessionUid || ''
   doctorName.value = decodeURIComponent(options.doctorName || '医生')
+  const rawAvatar = decodeURIComponent(options.doctorAvatar || '')
+  doctorAvatar.value = rawAvatar ? (rawAvatar.startsWith('http') ? rawAvatar : `${API_BASE_URL}${rawAvatar}`) : ''
 
   uni.setNavigationBarTitle({ title: doctorName.value })
 
@@ -79,14 +83,25 @@ async function loadMore() {
   await loadMessages(false)
 }
 
-async function handleSend() {
-  const content = inputContent.value.trim()
+async function handleSend(content: string) {
   if (!content) return
   if (sending.value) return
   sending.value = true
   try {
     await sendMessage(sessionUid.value, content)
-    inputContent.value = ''
+    await loadMessages(true)
+  } catch (err: any) {
+    uni.showToast({ title: err.message || '发送失败', icon: 'none' })
+  } finally {
+    sending.value = false
+  }
+}
+
+async function handleSendImage(filePath: string) {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await uploadConsultationImage(sessionUid.value, filePath)
     await loadMessages(true)
   } catch (err: any) {
     uni.showToast({ title: err.message || '发送失败', icon: 'none' })
@@ -98,10 +113,16 @@ async function handleSend() {
 function getDoctorInitial() {
   return doctorName.value ? doctorName.value.slice(0, 1) : '医'
 }
+
+function getUserAvatar() {
+  const url = userStore.userInfo?.avatar_url
+  if (!url) return ''
+  return url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+}
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <!-- Load more at top -->
     <view v-if="hasMore" class="load-more-top" @tap="loadMore">
       <text class="load-more-text">{{ loading ? '加载中...' : '查看更多消息' }}</text>
@@ -129,7 +150,9 @@ function getDoctorInitial() {
             :content="msg.content"
             :time="formatMessageTime(msg.created_at)"
             :userLabel="userStore.userInfo?.nickname?.slice(0, 1) || '我'"
+            :userAvatar="getUserAvatar()"
             :assistantLabel="getDoctorInitial()"
+            :assistantAvatar="doctorAvatar"
           />
         </view>
       </view>
@@ -138,29 +161,21 @@ function getDoctorInitial() {
     </scroll-view>
 
     <!-- Input bar -->
-    <view class="input-bar">
-      <input
-        class="msg-input"
-        v-model="inputContent"
-        placeholder="发送消息给医生..."
-        placeholder-class="input-placeholder"
-        confirm-type="send"
-        @confirm="handleSend"
-      />
-      <view
-        :class="['send-btn', (inputContent.trim() && !sending) ? 'send-btn-active' : 'send-btn-disabled']"
-        @tap="handleSend"
-      >
-        <text class="send-text">{{ sending ? '...' : '发送' }}</text>
-      </view>
-    </view>
+    <InputBar
+      :disabled="sending"
+      placeholder="发送消息给医生..."
+      :showImage="true"
+      @send="handleSend"
+      @send-image="handleSendImage"
+    />
   </view>
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
+@use '../../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   background: $bg-color;
   display: flex;
@@ -200,55 +215,4 @@ function getDoctorInitial() {
   height: 16rpx;
 }
 
-.input-bar {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 16rpx 24rpx;
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-  background: $white;
-  border-top: 2rpx solid $border-color;
-}
-
-.msg-input {
-  flex: 1;
-  height: 72rpx;
-  background: $bg-color;
-  border-radius: 36rpx;
-  padding: 0 24rpx;
-  font-size: $font-size-base;
-  color: $text-primary;
-}
-
-.input-placeholder {
-  color: $text-placeholder;
-}
-
-.send-btn {
-  height: 72rpx;
-  padding: 0 32rpx;
-  border-radius: 36rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.send-btn-active {
-  background: $primary-color;
-
-  &:active {
-    opacity: 0.85;
-  }
-}
-
-.send-btn-disabled {
-  background: #b0cff7;
-}
-
-.send-text {
-  font-size: $font-size-base;
-  font-weight: bold;
-  color: $white;
-}
 </style>

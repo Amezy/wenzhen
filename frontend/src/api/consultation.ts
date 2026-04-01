@@ -1,4 +1,6 @@
 import { request } from './request'
+import { API_BASE_URL } from '../utils/constants'
+import { getToken } from '../utils/storage'
 import type { PaginatedResponse } from '../types/api'
 
 export function getDoctorList(page: number = 1, pageSize: number = 20, search?: string): Promise<PaginatedResponse<any>> {
@@ -18,11 +20,11 @@ export function getDoctorDetail(doctorId: number): Promise<any> {
   })
 }
 
-export function createSession(doctorId: number): Promise<any> {
+export function createSession(doctorProfileId: number): Promise<any> {
   return request<any>({
     url: '/api/consultation/sessions',
     method: 'POST',
-    data: { doctor_id: doctorId },
+    data: { doctor_profile_id: doctorProfileId },
   })
 }
 
@@ -47,5 +49,31 @@ export function sendMessage(sessionUid: string, content: string): Promise<any> {
     url: `/api/consultation/sessions/${sessionUid}/send`,
     method: 'POST',
     data: { content },
+  })
+}
+
+export function uploadConsultationImage(sessionUid: string, filePath: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const token = getToken()
+    uni.uploadFile({
+      url: `${API_BASE_URL}/api/consultation/sessions/${sessionUid}/upload-image`,
+      filePath,
+      name: 'file',
+      header: token ? { Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          try {
+            resolve(JSON.parse(res.data as string))
+          } catch {
+            reject(new Error('响应解析失败'))
+          }
+        } else {
+          let errMsg = '上传失败'
+          try { errMsg = JSON.parse(res.data as string)?.detail || errMsg } catch {}
+          reject(new Error(errMsg))
+        }
+      },
+      fail: (err) => reject(err),
+    })
   })
 }

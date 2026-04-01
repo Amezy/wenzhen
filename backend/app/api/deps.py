@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import Depends, Header
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -5,13 +7,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.exceptions import AuthError, ForbiddenError
 from app.core.security import verify_token
+from app.models.doctor_profile import DoctorProfile
 from app.models.user import User
 
 
 async def get_current_user(
-    authorization: str = Header(..., description="Bearer token"),
+    authorization: Optional[str] = Header(None, description="Bearer token"),
     db: AsyncSession = Depends(get_db),
 ) -> User:
+    if not authorization:
+        raise AuthError("未提供认证信息")
     if not authorization.startswith("Bearer "):
         raise AuthError("无效的认证头")
 
@@ -39,8 +44,14 @@ async def get_current_user(
 
 async def require_doctor(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> User:
-    if current_user.role != "doctor":
+    stmt = select(DoctorProfile).where(
+        DoctorProfile.user_id == current_user.id,
+        DoctorProfile.is_active == True,
+    )
+    profile = (await db.execute(stmt)).scalar_one_or_none()
+    if profile is None:
         raise ForbiddenError("仅医生可访问")
     return current_user
 

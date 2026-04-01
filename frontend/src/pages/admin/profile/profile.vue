@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import CustomTabBar from '../../../components/CustomTabBar.vue'
+import SvgIcon from '../../../components/SvgIcon.vue'
 import { useUserStore } from '../../../stores/user'
 import { APP_VERSION } from '../../../utils/constants'
 
@@ -63,7 +64,7 @@ function getAdminName() {
         <view class="menu-item" @tap="handleAbout">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-blue">
-              <text class="menu-icon">ℹ</text>
+              <SvgIcon name="info" :size="20" color="#2563eb" />
             </view>
             <text class="menu-label">关于智慢康</text>
           </view>
@@ -87,7 +88,6 @@ function getAdminName() {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   min-height: 100vh;

@@ -1,30 +1,28 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { login as apiLogin, getProfile, updateProfile as apiUpdateProfile, uploadAvatar as apiUploadAvatar } from '../api/auth'
+import { login as apiLogin, getProfile, updateProfile as apiUpdateProfile, uploadAvatar as apiUploadAvatar, bindDoctor as apiBindDoctor } from '../api/auth'
 import { adminLogin as apiAdminLogin } from '../api/admin'
-import { getToken, setToken, removeToken, getUserInfo, setUserInfo, removeUserInfo } from '../utils/storage'
+import { getToken, setToken, removeToken, getUserInfo, setUserInfo, removeUserInfo, getCareMode, setCareMode } from '../utils/storage'
 import type { UserInfo } from '../types/user'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref<string>('')
   const userInfo = ref<UserInfo | null>(null)
   const loading = ref(false)
+  const careMode = ref(false)
 
   const isLoggedIn = computed(() => !!token.value)
   const role = computed(() => userInfo.value?.role ?? 'patient')
-  const isDoctor = computed(() => userInfo.value?.role === 'doctor')
+  const isDoctor = computed(() => userInfo.value?.is_doctor === true)
   const isAdmin = computed(() => userInfo.value?.role === 'admin')
   const isSuperAdmin = computed(() => userInfo.value?.role === 'admin' && userInfo.value?.is_super_admin === true)
 
   function initFromStorage() {
     const storedToken = getToken()
     const storedUser = getUserInfo()
-    if (storedToken) {
-      token.value = storedToken
-    }
-    if (storedUser) {
-      userInfo.value = storedUser
-    }
+    token.value = storedToken || ''
+    userInfo.value = storedUser || null
+    careMode.value = getCareMode()
   }
 
   async function login(code: string) {
@@ -80,6 +78,26 @@ export const useUserStore = defineStore('user', () => {
     setUserInfo(profile)
   }
 
+  async function bindDoctor(phone: string, name: string) {
+    loading.value = true
+    try {
+      const res = await apiBindDoctor(phone, name)
+      token.value = res.token
+      userInfo.value = res.user
+      setToken(res.token)
+      setUserInfo(res.user)
+      return res
+    } finally {
+      loading.value = false
+    }
+  }
+
+  function toggleCareMode() {
+    careMode.value = !careMode.value
+    setCareMode(careMode.value)
+    return careMode.value
+  }
+
   function logout() {
     token.value = ''
     userInfo.value = null
@@ -97,12 +115,15 @@ export const useUserStore = defineStore('user', () => {
     isDoctor,
     isAdmin,
     isSuperAdmin,
+    careMode,
     initFromStorage,
+    toggleCareMode,
     login,
     adminLogin,
     loadProfile,
     updateNickname,
     uploadAvatar,
+    bindDoctor,
     logout,
   }
 })

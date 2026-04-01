@@ -2,10 +2,15 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sqlalchemy import update
+
 from app.core.config import settings
-from app.core.exceptions import AuthError
+from app.core.exceptions import AuthError, ForbiddenError, NotFoundError
 from app.core.security import create_access_token, verify_password
+from app.models.doctor_profile import DoctorProfile
+from app.models.session import Session
 from app.models.user import User
+from app.services import wechat_service
 
 
 async def wechat_code2session(code: str) -> dict:
@@ -50,6 +55,64 @@ async def login(db: AsyncSession, code: str) -> tuple[str, User]:
         await db.flush()
 
     await db.commit()
+    token = create_access_token(subject=str(user.id), role=user.role)
+    return token, user
+
+
+async def bind_doctor(db: AsyncSession, user: User, phone: str, name: str) -> tuple[str, User]:
+    """Bind current user to a doctor profile via phone + name verification."""
+    # Check if already bound to a doctor profile
+    existing = (await db.execute(
+        select(DoctorProfile).where(
+            DoctorProfile.user_id == user.id,
+            DoctorProfile.is_active == True,
+        )
+    )).scalar_one_or_none()
+    if existing is not None:
+        raise ForbiddenError("您已经是医生身份")
+
+    # Find doctor profile with this phone
+    all_profiles = (await db.execute(
+        select(DoctorProfile).where(DoctorProfile.phone == phone)
+    )).scalars().all()
+
+    if not all_profiles:
+        raise NotFoundError("未授权的手机号，请联系管理员")
+
+    # Check if inactive
+    active_profiles = [p for p in all_profiles if p.is_active]
+    if not active_profiles:
+        raise ForbiddenError("该账号已停用，请联系管理员")
+
+    # Verify name matches
+    name_matched = [p for p in active_profiles if p.nickname == name]
+    if not name_matched:
+        raise ForbiddenError("姓名与手机号不匹配")
+
+    # Check if already bound to another user
+    unbound = [p for p in name_matched if p.user_id is None]
+    if not unbound:
+        raise ForbiddenError("该医生已被其他微信用户绑定，请联系管理员")
+
+    profile = unbound[0]
+
+    # Bind
+    profile.user_id = user.id
+    user.phone = phone
+
+    # Update existing consultation sessions to link doctor_id
+    await db.execute(
+        update(Session)
+        .where(
+            Session.doctor_profile_id == profile.id,
+            Session.doctor_id.is_(None),
+        )
+        .values(doctor_id=user.id)
+    )
+
+    await db.commit()
+    await db.refresh(user)
+
     token = create_access_token(subject=str(user.id), role=user.role)
     return token, user
 

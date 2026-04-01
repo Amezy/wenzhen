@@ -1,9 +1,9 @@
-"""Create a doctor user in the database.
+"""Create a doctor profile in the database (admin pre-registration).
 
 Usage:
     cd backend
-    python -m scripts.create_doctor --username admin --password your_password
-    python -m scripts.create_doctor --username admin --password your_password --nickname "张医生" --phone "13800138000"
+    python -m scripts.create_doctor --phone 13800138000
+    python -m scripts.create_doctor --phone 13800138000 --nickname "张医生" --title "主任医师" --hospital "某某医院"
 """
 import argparse
 import asyncio
@@ -12,47 +12,54 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import async_session_factory
-from app.core.security import hash_password
-from app.models.user import User
+from app.models.doctor_profile import DoctorProfile
 
 
 async def create_doctor(
-    username: str,
-    password: str,
+    phone: str,
     nickname: str = "医生",
-    phone: str | None = None,
+    title: str | None = None,
+    specialty: str | None = None,
+    hospital: str | None = None,
+    department: str | None = None,
 ) -> None:
     async with async_session_factory() as db:
-        stmt = select(User).where(User.username == username)
-        result = await db.execute(stmt)
-        existing = result.scalar_one_or_none()
+        stmt = select(DoctorProfile).where(DoctorProfile.phone == phone)
+        existing = (await db.execute(stmt)).scalar_one_or_none()
 
         if existing is not None:
-            print(f"Error: username '{username}' already exists (id={existing.id})")
+            print(f"Error: phone '{phone}' already exists (profile id={existing.id})")
             return
 
-        user = User(
-            username=username,
-            password_hash=hash_password(password),
-            nickname=nickname,
+        profile = DoctorProfile(
             phone=phone,
-            role="doctor",
+            nickname=nickname,
+            title=title,
+            specialty=specialty,
+            hospital=hospital,
+            department=department,
         )
-        db.add(user)
+        db.add(profile)
         await db.commit()
-        await db.refresh(user)
-        print(f"Doctor created: id={user.id}, username={username}, nickname={nickname}")
+        await db.refresh(profile)
+        print(f"Doctor profile created: id={profile.id}, phone={phone}, nickname={nickname}")
+        print("Doctor can now bind via WeChat phone verification.")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create a doctor user")
-    parser.add_argument("--username", required=True, help="Doctor login username")
-    parser.add_argument("--password", required=True, help="Doctor login password")
+    parser = argparse.ArgumentParser(description="Create a doctor profile (pre-registration)")
+    parser.add_argument("--phone", required=True, help="Doctor phone number")
     parser.add_argument("--nickname", default="医生", help="Display name")
-    parser.add_argument("--phone", default=None, help="Phone number")
+    parser.add_argument("--title", default=None, help="Professional title")
+    parser.add_argument("--specialty", default=None, help="Specialty")
+    parser.add_argument("--hospital", default=None, help="Hospital")
+    parser.add_argument("--department", default=None, help="Department")
     args = parser.parse_args()
 
-    asyncio.run(create_doctor(args.username, args.password, args.nickname, args.phone))
+    asyncio.run(create_doctor(
+        args.phone, args.nickname, args.title, args.specialty,
+        args.hospital, args.department,
+    ))
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ import { useChatStore } from '../../stores/chat'
 import { useSessionStore } from '../../stores/session'
 import { useUserStore } from '../../stores/user'
 import { formatMessageTime, generateId, nowISO } from '../../utils/format'
+import { API_BASE_URL } from '../../utils/constants'
 
 const chatStore = useChatStore()
 const sessionStore = useSessionStore()
@@ -20,6 +21,12 @@ const scrollToId = ref('msg-bottom-a')
 const scrollWithAnimation = ref(false)
 
 const autoAnalyze = ref(false)
+
+function getUserAvatarUrl() {
+  const url = userStore.userInfo?.avatar_url
+  if (!url) return ''
+  return url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+}
 
 onLoad((options: any) => {
   if (!userStore.isLoggedIn) {
@@ -152,7 +159,7 @@ function getMessageTime(msg: any) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <!-- Message list -->
     <scroll-view
       class="message-list"
@@ -190,6 +197,8 @@ function getMessageTime(msg: any) {
             :role="msg.role as 'user' | 'assistant'"
             :content="msg.content"
             :time="getMessageTime(msg)"
+            :userLabel="userStore.userInfo?.nickname?.slice(0, 1) || '我'"
+            :userAvatar="getUserAvatarUrl()"
           />
         </template>
       </view>
@@ -205,9 +214,10 @@ function getMessageTime(msg: any) {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
+@use '../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   display: flex;
   flex-direction: column;

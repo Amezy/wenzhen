@@ -81,6 +81,13 @@ export function updateDoctorProfile(doctorId: number, data: any): Promise<any> {
   })
 }
 
+export function unbindDoctor(doctorId: number): Promise<any> {
+  return request<any>({
+    url: `/api/admin/doctors/${doctorId}/unbind`,
+    method: 'POST',
+  })
+}
+
 export function revokeDoctor(doctorId: number): Promise<any> {
   return request<any>({
     url: `/api/admin/doctors/${doctorId}`,
@@ -123,9 +130,15 @@ export function uploadDoctorPhoto(doctorId: number, filePath: string): Promise<{
       header: token ? { Authorization: `Bearer ${token}` } : {},
       success: (res) => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          resolve(JSON.parse(res.data as string))
+          try {
+            resolve(JSON.parse(res.data as string))
+          } catch {
+            reject(new Error('响应解析失败'))
+          }
         } else {
-          reject(new Error('上传失败'))
+          let errMsg = '上传失败'
+          try { errMsg = JSON.parse(res.data as string)?.detail || errMsg } catch {}
+          reject(new Error(errMsg))
         }
       },
       fail: () => {

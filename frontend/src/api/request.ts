@@ -16,10 +16,17 @@ export class ApiError extends Error {
   }
 }
 
+let isRedirecting = false
+
 function redirectToLogin() {
+  if (isRedirecting) return
+  isRedirecting = true
   removeToken()
   removeUserInfo()
-  uni.reLaunch({ url: '/pages/login/login' })
+  uni.reLaunch({
+    url: '/pages/login/login',
+    complete: () => { isRedirecting = false },
+  })
 }
 
 export function request<T = any>(options: RequestOptions): Promise<T> {
@@ -40,7 +47,7 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
       header,
       success: (res) => {
         const statusCode = res.statusCode
-        if (statusCode === 401) {
+        if (statusCode === 401 || (statusCode === 422 && !token)) {
           redirectToLogin()
           reject(new ApiError('Unauthorized', 401))
           return

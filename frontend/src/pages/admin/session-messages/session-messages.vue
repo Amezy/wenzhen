@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
 import { useUserStore } from '../../../stores/user'
+import AdminLayout from '../../../components/AdminLayout.vue'
 import { getPatientMessages } from '../../../api/admin'
 import { formatMessageTime } from '../../../utils/format'
+import { API_BASE_URL } from '../../../utils/constants'
 import MessageBubble from '../../../components/MessageBubble.vue'
 
 const userStore = useUserStore()
@@ -19,6 +21,7 @@ const userId = ref(0)
 const sessionUid = ref('')
 const title = ref('对话详情')
 const nickname = ref('')
+const avatarUrl = ref('')
 const messages = ref<MessageItem[]>([])
 const loading = ref(false)
 const page = ref(1)
@@ -36,18 +39,25 @@ onMounted(async () => {
   const options = currentPage?.options || {}
   userId.value = parseInt(options.userId || '0')
   sessionUid.value = options.sessionUid || ''
-  title.value = decodeURIComponent(options.title || '对话详情')
-  nickname.value = decodeURIComponent(options.nickname || '患者')
-
-  uni.setNavigationBarTitle({ title: title.value })
+  title.value = options.title || '对话详情'
+  nickname.value = options.nickname || '患者'
+  avatarUrl.value = decodeURIComponent(options.avatarUrl || '')
 
   if (!userId.value || !sessionUid.value) {
     uni.navigateBack()
     return
   }
 
-  await loadMessages()
+  loadMessages()
 })
+
+function goBack() {
+  uni.navigateBack({
+    fail: () => {
+      uni.reLaunch({ url: '/pages/admin/patients/patients' })
+    },
+  })
+}
 
 function mergeImageTextMessages(msgs: MessageItem[]): MessageItem[] {
   const result: MessageItem[] = []
@@ -109,60 +119,93 @@ async function loadMore() {
 function getPatientInitial() {
   return nickname.value ? nickname.value.slice(0, 1) : '患'
 }
+
+function getPatientAvatarUrl() {
+  if (!avatarUrl.value) return ''
+  return avatarUrl.value.startsWith('http') ? avatarUrl.value : `${API_BASE_URL}${avatarUrl.value}`
+}
 </script>
 
 <template>
-  <view class="page">
-    <!-- Loading -->
-    <view v-if="loading && messages.length === 0" class="loading-state">
-      <view class="loading-spinner" />
+  <AdminLayout :title="title">
+    <view class="page">
+      <!-- Back bar -->
+      <view class="back-bar" @tap="goBack">
+        <text class="back-arrow">&lt;</text>
+        <text class="back-text">返回咨询列表</text>
+      </view>
+
+      <!-- Loading -->
+      <view v-if="loading && messages.length === 0" class="loading-state">
+        <view class="loading-spinner" />
+      </view>
+
+      <!-- Empty -->
+      <view v-else-if="!loading && messages.length === 0" class="empty-state">
+        <text class="empty-text">暂无消息记录</text>
+      </view>
+
+      <!-- Messages -->
+      <scroll-view
+        v-else
+        class="messages-scroll"
+        scroll-y
+        @scrolltolower="loadMore"
+      >
+        <view class="messages-list">
+          <MessageBubble
+            v-for="msg in messages"
+            :key="msg.message_uid || msg.id"
+            :role="msg.role"
+            :content="msg.content"
+            :time="formatMessageTime(msg.created_at)"
+            :userLabel="getPatientInitial()"
+            :userAvatar="getPatientAvatarUrl()"
+          />
+        </view>
+
+        <view v-if="loading && messages.length > 0" class="loading-more">
+          <view class="loading-spinner-sm" />
+          <text class="loading-more-text">加载中...</text>
+        </view>
+
+        <view v-if="!hasMore && messages.length > 0" class="no-more">
+          <text class="no-more-text">-- 全部消息 --</text>
+        </view>
+
+        <view class="bottom-space" />
+      </scroll-view>
     </view>
-
-    <!-- Empty -->
-    <view v-else-if="!loading && messages.length === 0" class="empty-state">
-      <text class="empty-text">暂无消息记录</text>
-    </view>
-
-    <!-- Messages -->
-    <scroll-view
-      v-else
-      class="messages-scroll"
-      scroll-y
-      @scrolltolower="loadMore"
-    >
-      <view class="messages-list">
-        <MessageBubble
-          v-for="msg in messages"
-          :key="msg.message_uid || msg.id"
-          :role="msg.role"
-          :content="msg.content"
-          :time="formatMessageTime(msg.created_at)"
-          :userLabel="getPatientInitial()"
-        />
-      </view>
-
-      <view v-if="loading && messages.length > 0" class="loading-more">
-        <view class="loading-spinner-sm" />
-        <text class="loading-more-text">加载中...</text>
-      </view>
-
-      <view v-if="!hasMore && messages.length > 0" class="no-more">
-        <text class="no-more-text">-- 全部消息 --</text>
-      </view>
-
-      <view class="bottom-space" />
-    </scroll-view>
-  </view>
+  </AdminLayout>
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
-  height: 100vh;
+  height: 100%;
   background: $bg-color;
   display: flex;
   flex-direction: column;
+}
+
+.back-bar {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 24rpx 24rpx 12rpx;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.back-arrow {
+  font-size: $font-size-lg;
+  color: $primary-color;
+  font-weight: bold;
+}
+
+.back-text {
+  font-size: $font-size-base;
+  color: $primary-color;
 }
 
 .loading-state {

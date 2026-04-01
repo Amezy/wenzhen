@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import AdminLayout from '../../../components/AdminLayout.vue'
 import { useUserStore } from '../../../stores/user'
 import { getPatients, getAdminStats, type AdminStats } from '../../../api/admin'
+import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
@@ -20,8 +21,21 @@ const patients = ref<PatientItem[]>([])
 const loading = ref(false)
 const total = ref(0)
 const page = ref(1)
-const hasMore = ref(true)
 const PAGE_SIZE = 20
+const totalPages = computed(() => Math.ceil(total.value / PAGE_SIZE))
+const visiblePages = computed(() => {
+  const tp = totalPages.value
+  const cur = page.value
+  if (tp <= 7) return Array.from({ length: tp }, (_, i) => i + 1)
+  const pages: (number | string)[] = [1]
+  const start = Math.max(2, cur - 1)
+  const end = Math.min(tp - 1, cur + 1)
+  if (start > 2) pages.push('...')
+  for (let i = start; i <= end; i++) pages.push(i)
+  if (end < tp - 1) pages.push('...')
+  pages.push(tp)
+  return pages
+})
 
 const searchText = ref('')
 const stats = ref<AdminStats | null>(null)
@@ -32,12 +46,12 @@ onShow(async () => {
     return
   }
   loadStats()
-  await loadPatients(true)
+  await loadPatients(1)
 })
 
 onPullDownRefresh(async () => {
   loadStats()
-  await loadPatients(true)
+  await loadPatients(1)
   uni.stopPullDownRefresh()
 })
 
@@ -49,25 +63,14 @@ async function loadStats() {
   }
 }
 
-async function loadPatients(reset = true) {
-  if (reset) {
-    page.value = 1
-    hasMore.value = true
-  }
-  if (!hasMore.value) return
-
+async function loadPatients(p: number = 1) {
+  page.value = p
   loading.value = true
   try {
     const keyword = searchText.value.trim() || undefined
-    const res = await getPatients(page.value, PAGE_SIZE, keyword)
-    if (reset) {
-      patients.value = res.items
-    } else {
-      patients.value = [...patients.value, ...res.items]
-    }
+    const res = await getPatients(p, PAGE_SIZE, keyword)
+    patients.value = res.items
     total.value = res.total
-    hasMore.value = patients.value.length < res.total
-    page.value++
   } catch {
     uni.showToast({ title: '加载失败', icon: 'none' })
   } finally {
@@ -75,22 +78,23 @@ async function loadPatients(reset = true) {
   }
 }
 
-async function loadMore() {
-  await loadPatients(false)
+function goPage(p: number) {
+  if (p < 1 || p > totalPages.value || p === page.value) return
+  loadPatients(p)
 }
 
 function onSearch() {
-  loadPatients(true)
+  loadPatients(1)
 }
 
 function onClearSearch() {
   searchText.value = ''
-  loadPatients(true)
+  loadPatients(1)
 }
 
 function navigateToDetail(patient: PatientItem) {
   uni.navigateTo({
-    url: `/pages/admin/patient-detail/patient-detail?userId=${patient.id}&nickname=${encodeURIComponent(patient.nickname)}`,
+    url: `/pages/admin/patient-detail/patient-detail?userId=${patient.id}&nickname=${encodeURIComponent(patient.nickname)}&avatarUrl=${encodeURIComponent(patient.avatar_url || '')}`,
   })
 }
 
@@ -124,7 +128,7 @@ function getInitial(name: string) {
     <!-- Search bar -->
     <view class="search-bar">
       <view class="search-input-wrap">
-        <text class="search-icon">&#x1F50D;</text>
+        <SvgIcon name="search" :size="14" color="#999" class="search-icon-svg"  />
         <input
           v-model="searchText"
           class="search-input"
@@ -146,65 +150,69 @@ function getInitial(name: string) {
 
     <!-- Empty state -->
     <view v-else-if="!loading && patients.length === 0" class="empty-state">
-      <text class="empty-icon">&#x1F465;</text>
+      <SvgIcon name="users" :size="48" color="#999"  />
       <text class="empty-title">{{ searchText ? '未找到匹配的患者' : '暂无患者数据' }}</text>
     </view>
 
     <!-- Patient list -->
-    <scroll-view
-      v-else
-      class="patient-list"
-      scroll-y
-      @scrolltolower="loadMore"
-    >
-      <view class="list-header">
-        <text class="list-header-text">共 {{ total }} 名患者</text>
-      </view>
-
-      <view
-        v-for="patient in patients"
-        :key="patient.id"
-        class="patient-card"
-        @tap="navigateToDetail(patient)"
-      >
-        <!-- Avatar -->
-        <view class="avatar-wrap">
-          <image
-            v-if="patient.avatar_url"
-            class="avatar-img"
-            :src="patient.avatar_url"
-            mode="aspectFill"
-          />
-          <view v-else class="avatar-placeholder">
-            <text class="avatar-text">{{ getInitial(patient.nickname) }}</text>
-          </view>
+    <template v-else>
+      <view class="patient-list">
+        <view class="list-header">
+          <text class="list-header-text">共 {{ total }} 名患者</text>
         </view>
 
-        <!-- Info -->
-        <view class="patient-info">
-          <view class="patient-name-row">
-            <text class="patient-name">{{ patient.nickname }}</text>
-            <text class="patient-time">注册于 {{ formatTime(patient.created_at) }}</text>
+        <view
+          v-for="patient in patients"
+          :key="patient.id"
+          class="patient-card"
+          @tap="navigateToDetail(patient)"
+        >
+          <view class="avatar-wrap">
+            <image
+              v-if="patient.avatar_url"
+              class="avatar-img"
+              :src="patient.avatar_url"
+              mode="aspectFill"
+            />
+            <view v-else class="avatar-placeholder">
+              <text class="avatar-text">{{ getInitial(patient.nickname) }}</text>
+            </view>
           </view>
 
-          <text v-if="patient.phone" class="patient-phone">{{ patient.phone }}</text>
+          <view class="patient-info">
+            <view class="patient-name-row">
+              <text class="patient-name">{{ patient.nickname }}</text>
+              <text class="patient-time">注册于 {{ formatTime(patient.created_at) }}</text>
+            </view>
+            <text v-if="patient.phone" class="patient-phone">{{ patient.phone }}</text>
+          </view>
+
+          <SvgIcon name="chevron-right" :size="20" color="#999" />
         </view>
-
-        <text class="card-arrow">&#x203A;</text>
       </view>
 
-      <view v-if="!hasMore && patients.length > 0" class="no-more">
-        <text class="no-more-text">没有更多了</text>
+      <!-- Pagination -->
+      <view v-if="totalPages > 1" class="pagination">
+        <view :class="['page-btn', page <= 1 ? 'page-btn-disabled' : '']" @tap="goPage(page - 1)">
+          <text class="page-btn-text">&lt;</text>
+        </view>
+        <template v-for="(p, idx) in visiblePages" :key="idx">
+          <text v-if="p === '...'" class="page-ellipsis">...</text>
+          <view v-else :class="['page-btn', p === page ? 'page-btn-active' : '']" @tap="goPage(p as number)">
+            <text :class="['page-btn-text', p === page ? 'page-btn-text-active' : '']">{{ p }}</text>
+          </view>
+        </template>
+        <view :class="['page-btn', page >= totalPages ? 'page-btn-disabled' : '']" @tap="goPage(page + 1)">
+          <text class="page-btn-text">&gt;</text>
+        </view>
+        <text class="page-info">共 {{ total }} 条</text>
       </view>
-
-      <view class="bottom-space" />
-    </scroll-view>
+    </template>
     </view>
   </AdminLayout>
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   height: 100%;
@@ -259,8 +267,7 @@ function getInitial(name: string) {
   box-shadow: $shadow-sm;
 }
 
-.search-icon {
-  font-size: 28rpx;
+.search-icon-svg {
   margin-right: 12rpx;
   flex-shrink: 0;
 }
@@ -417,17 +424,63 @@ function getInitial(name: string) {
   flex-shrink: 0;
 }
 
-.no-more {
-  padding: 32rpx;
-  text-align: center;
+/* ── Pagination ── */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 20px;
+  background: $white;
+  border-top: 1px solid $border-color;
+  flex-shrink: 0;
 }
 
-.no-more-text {
-  font-size: $font-size-xs;
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0 6px;
+  transition: all 0.15s;
+
+  &:hover { background: #eef4ff; }
+}
+
+.page-btn-active {
+  background: $primary-color;
+
+  &:hover { background: $primary-color; }
+}
+
+.page-btn-disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.page-btn-text {
+  font-size: 13px;
+  color: $text-secondary;
+}
+
+.page-btn-text-active {
+  color: $white;
+  font-weight: 600;
+}
+
+.page-ellipsis {
+  font-size: 13px;
   color: $text-placeholder;
+  padding: 0 2px;
 }
 
-.bottom-space {
-  height: 32rpx;
+.page-info {
+  font-size: 12px;
+  color: $text-placeholder;
+  margin-left: 10px;
 }
 </style>

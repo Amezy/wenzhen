@@ -1,4 +1,6 @@
 import { request } from './request'
+import { API_BASE_URL } from '../utils/constants'
+import { getToken } from '../utils/storage'
 import type { PaginatedResponse } from '../types/api'
 
 export interface DoctorStats {
@@ -35,5 +37,31 @@ export function replyToConsultation(sessionUid: string, content: string): Promis
     url: `/api/doctor-portal/consultations/${sessionUid}/reply`,
     method: 'POST',
     data: { content },
+  })
+}
+
+export function uploadConsultationImage(sessionUid: string, filePath: string): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const token = getToken()
+    uni.uploadFile({
+      url: `${API_BASE_URL}/api/doctor-portal/consultations/${sessionUid}/upload-image`,
+      filePath,
+      name: 'file',
+      header: token ? { Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          try {
+            resolve(JSON.parse(res.data as string))
+          } catch {
+            reject(new Error('响应解析失败'))
+          }
+        } else {
+          let errMsg = '上传失败'
+          try { errMsg = JSON.parse(res.data as string)?.detail || errMsg } catch {}
+          reject(new Error(errMsg))
+        }
+      },
+      fail: (err) => reject(err),
+    })
   })
 }

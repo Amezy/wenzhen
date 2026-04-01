@@ -4,6 +4,7 @@ import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import CustomTabBar from '../../components/CustomTabBar.vue'
 import { useUserStore } from '../../stores/user'
 import { useHealthProfileStore } from '../../stores/health-profile'
+import SvgIcon from '../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 const healthStore = useHealthProfileStore()
@@ -11,6 +12,10 @@ const healthStore = useHealthProfileStore()
 onShow(async () => {
   if (!userStore.isLoggedIn) {
     uni.reLaunch({ url: '/pages/login/login' })
+    return
+  }
+  if (userStore.isAdmin) {
+    uni.reLaunch({ url: '/pages/admin/patients/patients' })
     return
   }
   await healthStore.fetchProfile()
@@ -45,16 +50,22 @@ function navigateToConsult() {
 }
 
 function navigateToDoctorConsultation() {
-  uni.navigateTo({ url: '/pages/consultation/sessions/sessions' })
+  uni.navigateTo({ url: '/pages/consultation/doctors/doctors' })
 }
 
 function navigateToHealthProfile() {
   uni.navigateTo({ url: '/pages/health-profile/index' })
 }
 
+function navigateToArticles() {
+  uni.navigateTo({ url: '/pages/articles/list/list' })
+}
+
 function getUserName() {
   return userStore.userInfo?.nickname || '用户'
 }
+
+const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
 
 function parseDiseases(raw: string | null | undefined): string[] {
   if (!raw) return []
@@ -68,7 +79,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <scroll-view class="scroll" scroll-y>
       <!-- Header + Mascot zone -->
       <view class="header-zone">
@@ -87,7 +98,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
       <view class="health-card" @tap="navigateToHealthProfile">
         <view class="health-card-header">
           <text class="health-card-title">我的健康档案</text>
-          <text class="health-card-arrow">›</text>
+          <SvgIcon name="chevron-right" :size="careIcon(18)" color="#999" />
         </view>
 
         <view v-if="healthStore.profile" class="health-metrics">
@@ -125,19 +136,24 @@ function parseDiseases(raw: string | null | undefined): string[] {
         <text class="section-title">快速操作</text>
         <view class="quick-actions">
           <view class="action-card action-primary" @tap="navigateToConsult">
-            <text class="action-icon">💬</text>
-            <text class="action-text">开始咨询</text>
+            <SvgIcon name="message-square" :size="careIcon(24)" color="#fff" class="action-icon" />
+            <text class="action-text">AI助理</text>
             <text class="action-desc">AI 智能咨询服务</text>
           </view>
           <view class="action-card action-secondary" @tap="navigateToHealthProfile">
-            <text class="action-icon">📋</text>
+            <SvgIcon name="clipboard-list" :size="careIcon(24)" color="#1a6dfa" class="action-icon" />
             <text class="action-text">健康档案</text>
             <text class="action-desc">查看或更新档案</text>
           </view>
           <view class="action-card action-doctor" @tap="navigateToDoctorConsultation">
-            <text class="action-icon">👨‍⚕️</text>
+            <SvgIcon name="stethoscope" :size="careIcon(24)" color="#fff" class="action-icon" />
             <text class="action-text">医生问诊</text>
             <text class="action-desc">在线咨询专业医生</text>
+          </view>
+          <view class="action-card action-article" @tap="navigateToArticles">
+            <SvgIcon name="book-open" :size="careIcon(24)" color="#fff" class="action-icon" />
+            <text class="action-text">健康科普</text>
+            <text class="action-desc">健康知识与科普</text>
           </view>
         </view>
       </view>
@@ -150,9 +166,10 @@ function parseDiseases(raw: string | null | undefined): string[] {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
+@use '../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   background: $bg-color;
   position: relative;
@@ -203,10 +220,13 @@ function parseDiseases(raw: string | null | undefined): string[] {
   position: absolute;
   right: 20rpx;
   bottom: -190rpx;
-  z-index: 10;
+  z-index: 30;
+  pointer-events: none;
 }
 
 .health-card {
+  position: relative;
+  z-index: 20;
   margin: 24rpx;
   background: $white;
   border-radius: $radius-lg;
@@ -229,9 +249,8 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .health-card-arrow {
-  font-size: 40rpx;
-  color: $text-placeholder;
-  font-weight: 300;
+  display: flex;
+  align-items: center;
 }
 
 .health-metrics {
@@ -286,6 +305,8 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .section {
+  position: relative;
+  z-index: 20;
   padding: 0 24rpx;
   margin-bottom: 24rpx;
 }
@@ -298,12 +319,12 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .quick-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 20rpx;
 }
 
 .action-card {
-  flex: 1;
   border-radius: $radius-lg;
   padding: 28rpx;
   display: flex;
@@ -325,8 +346,13 @@ function parseDiseases(raw: string | null | undefined): string[] {
   background: linear-gradient(135deg, #43a047 0%, #81c784 100%);
 }
 
+.action-article {
+  background: linear-gradient(135deg, #f57c00 0%, #ffb74d 100%);
+}
+
 .action-icon {
-  font-size: 40rpx;
+  flex-shrink: 0;
+  margin-bottom: 4rpx;
 }
 
 .action-text {
@@ -344,6 +370,10 @@ function parseDiseases(raw: string | null | undefined): string[] {
   .action-doctor & {
     color: $white;
   }
+
+  .action-article & {
+    color: $white;
+  }
 }
 
 .action-desc {
@@ -358,6 +388,10 @@ function parseDiseases(raw: string | null | undefined): string[] {
   }
 
   .action-doctor & {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .action-article & {
     color: rgba(255, 255, 255, 0.85);
   }
 }

@@ -13,6 +13,9 @@ const navItems = computed(() => {
   const items = [
     { key: 'patients', label: '患者管理' },
     { key: 'doctors', label: '医生管理' },
+    { key: 'articles', label: '文章管理' },
+    { key: 'questions', label: '推荐问题' },
+    { key: 'feedback', label: '问题反馈' },
   ]
   if (userStore.isSuperAdmin) {
     items.push({ key: 'admins', label: '管理员管理' })
@@ -23,6 +26,9 @@ const navItems = computed(() => {
 const urlMap: Record<string, string> = {
   patients: '/pages/admin/patients/patients',
   doctors: '/pages/admin/doctors/doctors',
+  articles: '/pages/admin/articles/articles',
+  questions: '/pages/admin/questions/questions',
+  feedback: '/pages/admin/feedback/feedback',
   admins: '/pages/admin/admins/admins',
 }
 
@@ -96,7 +102,6 @@ function handleLogout() {
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
 
 .admin-layout {
   display: flex;

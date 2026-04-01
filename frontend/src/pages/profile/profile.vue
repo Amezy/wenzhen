@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import CustomTabBar from '../../components/CustomTabBar.vue'
+import SvgIcon from '../../components/SvgIcon.vue'
 import { useUserStore } from '../../stores/user'
 import { useSessionStore } from '../../stores/session'
 import { useChatStore } from '../../stores/chat'
@@ -89,6 +90,17 @@ function handleHistory() {
   uni.navigateTo({ url: '/pages/history/history' })
 }
 
+function handleFeedback() {
+  uni.navigateTo({ url: '/pages/feedback/list/list' })
+}
+
+const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
+
+function handleToggleCareMode() {
+  const enabled = userStore.toggleCareMode()
+  uni.showToast({ title: enabled ? '关怀模式已开启' : '关怀模式已关闭', icon: 'none' })
+}
+
 function handleAbout() {
   uni.showModal({
     title: '关于智慢康',
@@ -116,7 +128,7 @@ function handleLogout() {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <scroll-view class="scroll" scroll-y>
     <!-- User profile card -->
     <view class="profile-card">
@@ -156,7 +168,7 @@ function handleLogout() {
         <view class="menu-item" @tap="handleHistory">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-purple">
-              <text class="menu-icon">📋</text>
+              <SvgIcon name="history" :size="careIcon(20)" color="#7c3aed" />
             </view>
             <text class="menu-label">历史咨询</text>
           </view>
@@ -167,18 +179,43 @@ function handleLogout() {
         <view class="menu-item" @tap="handleClearAllSessions">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-red">
-              <text class="menu-icon">🗑</text>
+              <SvgIcon name="trash-2" :size="careIcon(20)" color="#e53935" />
             </view>
             <text class="menu-label">清除所有对话</text>
           </view>
           <text class="menu-arrow">›</text>
         </view>
 
+        <!-- Feedback -->
+        <view class="menu-item" @tap="handleFeedback">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-orange">
+              <SvgIcon name="message-square" :size="careIcon(20)" color="#ea580c" />
+            </view>
+            <text class="menu-label">问题反馈</text>
+          </view>
+          <text class="menu-arrow">›</text>
+        </view>
+
+        <!-- Care Mode -->
+        <view class="menu-item">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-green">
+              <SvgIcon name="heart" :size="careIcon(20)" color="#16a34a" />
+            </view>
+            <view class="menu-label-group">
+              <text class="menu-label">关怀模式</text>
+              <text class="menu-desc">字体和按钮更大，更方便操作</text>
+            </view>
+          </view>
+          <switch :checked="userStore.careMode" color="#16a34a" @change="handleToggleCareMode" />
+        </view>
+
         <!-- About -->
         <view class="menu-item" @tap="handleAbout">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-blue">
-              <text class="menu-icon">ℹ</text>
+              <SvgIcon name="info" :size="careIcon(20)" color="#2563eb" />
             </view>
             <text class="menu-label">关于智慢康</text>
           </view>
@@ -205,9 +242,10 @@ function handleLogout() {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
+@use '../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   background: $bg-color;
   position: relative;
@@ -369,6 +407,14 @@ function handleLogout() {
   background: #ffeef0;
 }
 
+.menu-icon-orange {
+  background: #fff4e6;
+}
+
+.menu-icon-green {
+  background: #dcfce7;
+}
+
 .menu-icon {
   font-size: 32rpx;
 }
@@ -404,5 +450,16 @@ function handleLogout() {
   font-size: $font-size-md;
   color: $danger-color;
   font-weight: bold;
+}
+
+.menu-label-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.menu-desc {
+  font-size: $font-size-xs;
+  color: $text-placeholder;
 }
 </style>

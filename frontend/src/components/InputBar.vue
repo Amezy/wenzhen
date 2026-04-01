@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import SvgIcon from './SvgIcon.vue'
 
 const props = withDefaults(defineProps<{
   disabled: boolean
@@ -63,10 +64,7 @@ function handleConfirm() {
       />
       <!-- Image button inside input area -->
       <view v-if="showImage" class="image-btn" @tap="handleChooseImage">
-        <view class="camera-icon">
-          <view class="camera-body" />
-          <view class="camera-lens" />
-        </view>
+        <SvgIcon name="camera" :size="18" color="#666" />
       </view>
     </view>
     <button
@@ -80,7 +78,6 @@ function handleConfirm() {
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
 
 .input-bar {
   display: flex;
@@ -134,31 +131,6 @@ function handleConfirm() {
   }
 }
 
-.camera-icon {
-  position: relative;
-  width: 28rpx;
-  height: 22rpx;
-}
-
-.camera-body {
-  width: 28rpx;
-  height: 18rpx;
-  border: 3rpx solid #666;
-  border-radius: 5rpx;
-  position: absolute;
-  bottom: 0;
-}
-
-.camera-lens {
-  width: 10rpx;
-  height: 10rpx;
-  border: 3rpx solid #666;
-  border-radius: 50%;
-  position: absolute;
-  bottom: 4rpx;
-  left: 50%;
-  transform: translateX(-50%);
-}
 
 .send-btn {
   width: 76rpx;

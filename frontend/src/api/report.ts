@@ -16,9 +16,15 @@ export function uploadReport(filePath: string): Promise<ReportUploadResult> {
       header: token ? { Authorization: `Bearer ${token}` } : {},
       success: (res) => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          resolve(JSON.parse(res.data as string))
+          try {
+            resolve(JSON.parse(res.data as string))
+          } catch {
+            reject(new Error('响应解析失败'))
+          }
         } else {
-          reject(new Error('上传失败'))
+          let errMsg = '上传失败'
+          try { errMsg = JSON.parse(res.data as string)?.detail || errMsg } catch {}
+          reject(new Error(errMsg))
         }
       },
       fail: (err) => reject(err),

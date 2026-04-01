@@ -18,7 +18,11 @@ class UserProfile(BaseModel):
     nickname: str
     avatar_url: str | None = None
     role: str = "patient"
+    is_doctor: bool = False
+    doctor_nickname: str | None = None
+    doctor_avatar_url: str | None = None
     is_super_admin: bool = False
+    username: str | None = None
     phone: str | None = None
     created_at: datetime
 
@@ -28,6 +32,11 @@ class UserProfile(BaseModel):
 class UpdateProfileRequest(BaseModel):
     nickname: str | None = None
     avatar_url: str | None = None
+
+
+class BindDoctorRequest(BaseModel):
+    phone: str
+    name: str
 
 
 class LoginResponse(BaseModel):

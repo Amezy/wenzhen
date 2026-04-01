@@ -81,7 +81,7 @@ function getMessageTime(msg: any) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <scroll-view
       class="chat-scroll"
       scroll-y
@@ -151,6 +151,7 @@ function getMessageTime(msg: any) {
             :role="msg.role as 'user' | 'assistant'"
             :content="msg.content"
             :time="getMessageTime(msg)"
+            :user-avatar="userStore.userInfo?.avatar_url"
           />
         </template>
       </view>
@@ -181,9 +182,10 @@ function getMessageTime(msg: any) {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
+@use '../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   display: flex;
   flex-direction: column;

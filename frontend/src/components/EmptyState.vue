@@ -15,7 +15,6 @@ withDefaults(defineProps<{
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
 
 .empty-state {
   display: flex;

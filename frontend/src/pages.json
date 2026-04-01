@@ -12,7 +12,7 @@
     {
       "path": "pages/sessions/sessions",
       "style": {
-        "navigationBarTitleText": "咨询",
+        "navigationBarTitleText": "AI助理",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
         "enablePullDownRefresh": true
@@ -108,6 +108,14 @@
       }
     },
     {
+      "path": "pages/consultation/doctor-detail/doctor-detail",
+      "style": {
+        "navigationBarTitleText": "医生详情",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
       "path": "pages/consultation/sessions/sessions",
       "style": {
         "navigationBarTitleText": "我的问诊",
@@ -143,6 +151,18 @@
       }
     },
     {
+      "path": "pages/admin/patient-sessions/patient-sessions",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/admin/session-messages/session-messages",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/admin/admins/admins",
       "style": {
         "navigationStyle": "custom"
@@ -171,6 +191,74 @@
         "navigationBarTitleText": "我的",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/articles/list/list",
+      "style": {
+        "navigationBarTitleText": "健康科普",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/articles/detail/detail",
+      "style": {
+        "navigationBarTitleText": "文章详情",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/doctor-portal/articles/articles",
+      "style": {
+        "navigationBarTitleText": "科普文章",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/doctor-portal/article-edit/article-edit",
+      "style": {
+        "navigationBarTitleText": "编辑文章",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/admin/articles/articles",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/admin/questions/questions",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/feedback/list/list",
+      "style": {
+        "navigationBarTitleText": "我的反馈",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/feedback/submit/submit",
+      "style": {
+        "navigationBarTitleText": "提交反馈",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/admin/feedback/feedback",
+      "style": {
+        "navigationStyle": "custom"
       }
     }
   ],

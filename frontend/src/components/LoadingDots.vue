@@ -18,7 +18,6 @@
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
 
 .message-wrapper {
   display: flex;

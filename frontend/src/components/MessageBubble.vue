@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import MarkdownRender from './MarkdownRender.vue'
+import SvgIcon from './SvgIcon.vue'
 import { API_BASE_URL } from '../utils/constants'
 
 const props = defineProps<{
@@ -8,6 +9,9 @@ const props = defineProps<{
   content: string
   time?: string
   userLabel?: string
+  assistantLabel?: string
+  userAvatar?: string
+  assistantAvatar?: string
 }>()
 
 const imageError = ref(false)
@@ -15,6 +19,12 @@ const imageError = ref(false)
 function onImageError() {
   imageError.value = true
 }
+
+const resolvedUserAvatar = computed(() => {
+  if (!props.userAvatar) return ''
+  if (props.userAvatar.startsWith('http')) return props.userAvatar
+  return API_BASE_URL + props.userAvatar
+})
 
 const reportData = computed(() => {
   try {
@@ -39,8 +49,13 @@ const reportData = computed(() => {
   <view :class="['message-wrapper', `message-${role}`]">
     <!-- Avatar -->
     <view :class="['avatar', `avatar-${role}`]">
-      <image v-if="role === 'assistant'" class="avatar-img" src="/static/logo.png" mode="aspectFill" />
-      <text v-else class="avatar-text">{{ userLabel || '我' }}</text>
+      <image v-if="role === 'user' && resolvedUserAvatar" class="avatar-img" :src="resolvedUserAvatar" mode="aspectFill" />
+      <image v-else-if="role === 'assistant' && assistantAvatar" class="avatar-img" :src="assistantAvatar" mode="aspectFill" />
+      <image v-else-if="role === 'assistant' && !assistantLabel" class="avatar-img" src="/static/logo.png" mode="aspectFill" />
+      <view v-else-if="role === 'user' && !resolvedUserAvatar" class="avatar-icon-wrap">
+        <SvgIcon name="user" :size="18" color="#fff" />
+      </view>
+      <text v-else class="avatar-text">{{ assistantLabel }}</text>
     </view>
 
     <!-- Bubble content -->
@@ -72,7 +87,6 @@ const reportData = computed(() => {
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
 
 .message-wrapper {
   display: flex;
@@ -98,6 +112,7 @@ const reportData = computed(() => {
 
 .avatar-user {
   background: $primary-color;
+  overflow: hidden;
 }
 
 .avatar-assistant {
@@ -108,6 +123,15 @@ const reportData = computed(() => {
 .avatar-img {
   width: 72rpx;
   height: 72rpx;
+  border-radius: 50%;
+}
+
+.avatar-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
 }
 
 .avatar-text {

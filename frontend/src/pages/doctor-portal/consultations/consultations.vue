@@ -4,6 +4,8 @@ import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import CustomTabBar from '../../../components/CustomTabBar.vue'
 import { useUserStore } from '../../../stores/user'
 import { getConsultations, getDoctorStats, type DoctorStats } from '../../../api/doctor-portal'
+import { API_BASE_URL } from '../../../utils/constants'
+import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
@@ -82,7 +84,7 @@ async function loadMore() {
 
 function navigateToDetail(item: ConsultationItem) {
   uni.navigateTo({
-    url: `/pages/doctor-portal/consultation-detail/consultation-detail?sessionUid=${item.session_uid}&nickname=${encodeURIComponent(item.patient_nickname)}`,
+    url: `/pages/doctor-portal/consultation-detail/consultation-detail?sessionUid=${item.session_uid}&nickname=${encodeURIComponent(item.patient_nickname)}&patientAvatar=${encodeURIComponent(item.patient_avatar || '')}`,
   })
 }
 
@@ -97,6 +99,12 @@ function formatTime(timeStr?: string) {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
   }
   return `${d.getMonth() + 1}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function getPhotoUrl(url?: string) {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return API_BASE_URL + url
 }
 
 function getInitial(name: string) {
@@ -132,7 +140,7 @@ function getInitial(name: string) {
 
     <!-- Empty state -->
     <view v-else-if="!loading && consultations.length === 0" class="empty-state">
-      <text class="empty-icon">&#x1F4AC;</text>
+      <SvgIcon name="message-circle" :size="48" color="#999"  />
       <text class="empty-title">暂无问诊记录</text>
     </view>
 
@@ -158,7 +166,7 @@ function getInitial(name: string) {
           <image
             v-if="item.patient_avatar"
             class="avatar-img"
-            :src="item.patient_avatar"
+            :src="getPhotoUrl(item.patient_avatar)"
             mode="aspectFill"
           />
           <view v-else class="avatar-placeholder">
@@ -178,7 +186,7 @@ function getInitial(name: string) {
           <text class="msg-preview">{{ item.last_message || '暂无消息' }}</text>
         </view>
 
-        <text class="card-arrow">&#x203A;</text>
+        <SvgIcon name="chevron-right" :size="20" color="#999"  />
       </view>
 
       <view v-if="!hasMore && consultations.length > 0" class="no-more">
@@ -193,7 +201,6 @@ function getInitial(name: string) {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   height: 100vh;

@@ -78,7 +78,6 @@ function getTime() {
 </template>
 
 <style scoped lang="scss">
-@import '../uni.scss';
 
 .card-wrapper {
   position: relative;

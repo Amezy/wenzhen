@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useUserStore } from '../../stores/user'
+import { removeToken, removeUserInfo } from '../../utils/storage'
+import SvgIcon from '../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 const loading = ref(false)
 const agreed = ref(false)
 
-// Profile setup step (after WeChat login, before entering app)
-const showProfileSetup = ref(false)
+// Avatar and nickname collected in popup
 const tempAvatarUrl = ref('')
 const tempNickname = ref('')
+const showProfilePopup = ref(false)
 
 // H5 admin login
 // #ifdef H5
@@ -23,13 +25,17 @@ const adminPassword = ref('')
 
 // Doctor login easter egg (5 taps on logo)
 const showDoctorLogin = ref(false)
+const showPhoneVerify = ref(false)
+const doctorPhone = ref('')
+const doctorName = ref('')
 const tapCount = ref(0)
 let tapTimer: ReturnType<typeof setTimeout> | null = null
 
 const statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 0
 
 onMounted(() => {
-  // If already logged in, redirect based on role
+  // Re-sync from storage: if token was cleared by 401 handler, update pinia store
+  userStore.initFromStorage()
   if (userStore.isLoggedIn) {
     if (userStore.isAdmin) {
       uni.reLaunch({ url: '/pages/admin/patients/patients' })
@@ -81,6 +87,51 @@ function hideDoctorLogin() {
   showDoctorLogin.value = false
 }
 
+async function handlePhoneVerify() {
+  const phone = doctorPhone.value.trim()
+  const name = doctorName.value.trim()
+  if (!name) {
+    uni.showToast({ title: '请输入姓名', icon: 'none' })
+    return
+  }
+  if (!phone) {
+    uni.showToast({ title: '请输入手机号', icon: 'none' })
+    return
+  }
+  if (!/^1\d{10}$/.test(phone)) {
+    uni.showToast({ title: '请输入正确的手机号', icon: 'none' })
+    return
+  }
+
+  if (loading.value) return
+  loading.value = true
+  try {
+    await userStore.bindDoctor(phone, name)
+    uni.showToast({ title: '验证成功', icon: 'success' })
+    setTimeout(() => {
+      uni.reLaunch({ url: '/pages/doctor-portal/consultations/consultations' })
+    }, 500)
+  } catch (err: any) {
+    uni.showToast({
+      title: err.message || '验证失败，请重试',
+      icon: 'none',
+      duration: 3000,
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+function cancelPhoneVerify() {
+  showPhoneVerify.value = false
+  // Clear login state without navigating (already on login page)
+  userStore.token = ''
+  userStore.userInfo = null
+  removeToken()
+  removeUserInfo()
+  showDoctorLogin.value = true
+}
+
 async function handleDoctorLogin() {
   if (!agreed.value) {
     uni.showToast({ title: '请先同意隐私协议', icon: 'none' })
@@ -103,18 +154,14 @@ async function handleDoctorLogin() {
 
     await userStore.login(loginRes.code)
 
-    if (userStore.userInfo?.role === 'doctor') {
+    // Already a doctor → go directly to portal
+    if (userStore.isDoctor) {
       uni.reLaunch({ url: '/pages/doctor-portal/consultations/consultations' })
-    } else {
-      // Not an authorized doctor, logout and show error
-      userStore.logout()
-      uni.showToast({
-        title: '您的账号未获得医生授权，请联系管理员',
-        icon: 'none',
-        duration: 3000,
-      })
-      showDoctorLogin.value = true
+      return
     }
+
+    // Not a doctor yet → show phone verification
+    showPhoneVerify.value = true
   } catch (err: any) {
     uni.showToast({
       title: err.message || '登录失败，请重试',
@@ -126,15 +173,13 @@ async function handleDoctorLogin() {
   }
 }
 
-async function handleLogin() {
+// Patient login button → login first, then decide if popup needed
+async function handleLoginTap() {
   if (!agreed.value) {
-    uni.showToast({
-      title: '请先同意隐私协议',
-      icon: 'none',
-    })
+    uni.showToast({ title: '请先同意隐私协议', icon: 'none' })
     return
   }
-
+  if (showProfilePopup.value) return
   if (loading.value) return
   loading.value = true
 
@@ -143,31 +188,67 @@ async function handleLogin() {
       uni.login({
         provider: 'weixin',
         success: (res) => {
-          if (res.code) {
-            resolve({ code: res.code })
-          } else {
-            reject(new Error('获取登录code失败'))
-          }
+          if (res.code) resolve({ code: res.code })
+          else reject(new Error('获取登录code失败'))
         },
-        fail: (err) => {
-          reject(new Error(err.errMsg || '登录失败'))
-        },
+        fail: (err) => reject(new Error(err.errMsg || '登录失败')),
       })
     })
 
     await userStore.login(loginRes.code)
 
-    // Check if user needs to set up profile (first-time login for patients)
-    const nickname = userStore.userInfo?.nickname || ''
-    const userRole = userStore.userInfo?.role
+    const info = userStore.userInfo
+    // Old user with real nickname → skip popup, go directly
+    if (info && info.nickname && info.nickname !== '微信用户') {
+      if (info.role === 'admin') {
+        uni.reLaunch({ url: '/pages/admin/patients/patients' })
+      } else {
+        // 患者入口登录 → 始终进入患者首页（即使是医生角色）
+        uni.reLaunch({ url: '/pages/patient-home/patient-home' })
+      }
+      return
+    }
 
-    if (userRole === 'admin') {
+    // New user or default nickname → show profile popup
+    tempAvatarUrl.value = ''
+    tempNickname.value = ''
+    showProfilePopup.value = true
+  } catch (err: any) {
+    uni.showToast({
+      title: err.message || '登录失败，请重试',
+      icon: 'none',
+      duration: 3000,
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+// Confirm from profile popup (new user only)
+async function handleConfirmLogin() {
+  if (!tempNickname.value.trim()) {
+    uni.showToast({ title: '请填写用户名后登录', icon: 'none' })
+    return
+  }
+  if (loading.value) return
+  loading.value = true
+
+  try {
+    // Upload avatar and update nickname
+    if (tempAvatarUrl.value) {
+      await userStore.uploadAvatar(tempAvatarUrl.value)
+    }
+    if (tempNickname.value.trim()) {
+      await userStore.updateNickname(tempNickname.value.trim())
+    }
+
+    showProfilePopup.value = false
+
+    const info = userStore.userInfo
+    if (info?.role === 'admin') {
       uni.reLaunch({ url: '/pages/admin/patients/patients' })
-    } else if (userRole === 'doctor') {
-      uni.reLaunch({ url: '/pages/doctor-portal/consultations/consultations' })
-    } else if (!nickname || nickname === '微信用户') {
-      showProfileSetup.value = true
     } else {
+      // 患者入口确认登录 → 始终进入患者首页
       uni.reLaunch({ url: '/pages/patient-home/patient-home' })
     }
   } catch (err: any) {
@@ -181,41 +262,37 @@ async function handleLogin() {
   }
 }
 
+function closeProfilePopup() {
+  showProfilePopup.value = false
+}
+
 function toggleAgreed() {
   agreed.value = !agreed.value
 }
 
-// Profile setup handlers
-function handleChooseAvatar(e: any) {
+function handleWxAvatar(e: any) {
   tempAvatarUrl.value = e.detail.avatarUrl
 }
 
-function handleNicknameInput(e: any) {
+function handleAlbumAvatar() {
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['compressed'],
+    sourceType: ['album', 'camera'],
+    success: (res) => {
+      tempAvatarUrl.value = res.tempFilePaths[0]
+    },
+  })
+}
+
+function handleNicknameChange(e: any) {
   tempNickname.value = e.detail.value
 }
 
-async function handleFinishSetup() {
-  loading.value = true
-  try {
-    // Upload avatar if selected
-    if (tempAvatarUrl.value) {
-      await userStore.uploadAvatar(tempAvatarUrl.value)
-    }
-    // Update nickname if provided
-    if (tempNickname.value.trim()) {
-      await userStore.updateNickname(tempNickname.value.trim())
-    }
-  } catch {
-    // Silently continue even if profile update fails
-  } finally {
-    loading.value = false
-  }
-  uni.reLaunch({ url: '/pages/patient-home/patient-home' })
+function handleNicknameBlur(e: any) {
+  tempNickname.value = e.detail.value
 }
 
-function handleSkipSetup() {
-  uni.reLaunch({ url: '/pages/patient-home/patient-home' })
-}
 </script>
 
 <template>
@@ -223,52 +300,7 @@ function handleSkipSetup() {
     <!-- Status bar placeholder -->
     <view class="status-bar" :style="{ height: `${statusBarHeight}px` }" />
 
-    <!-- Profile Authorization Popup -->
-    <view v-if="showProfileSetup" class="popup-mask" @tap.self="handleSkipSetup">
-      <view class="popup-card">
-        <text class="popup-title">授权头像和昵称</text>
-        <text class="popup-desc">为了更好的体验，请授权使用您的微信头像和昵称</text>
-
-        <!-- Avatar picker -->
-        <button class="popup-avatar-btn" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar">
-          <image
-            v-if="tempAvatarUrl"
-            class="popup-avatar-img"
-            :src="tempAvatarUrl"
-            mode="aspectFill"
-          />
-          <view v-else class="popup-avatar-placeholder">
-            <text class="popup-avatar-icon">👤</text>
-          </view>
-          <text class="popup-avatar-hint">{{ tempAvatarUrl ? '已选择，点击更换' : '点击授权头像' }}</text>
-        </button>
-
-        <!-- Nickname input -->
-        <view class="popup-nickname-wrap">
-          <input
-            class="popup-nickname-input"
-            type="nickname"
-            placeholder="点击授权微信昵称"
-            placeholder-class="input-placeholder"
-            @change="handleNicknameInput"
-          />
-        </view>
-
-        <!-- Confirm button -->
-        <button
-          class="popup-confirm-btn"
-          :loading="loading"
-          :disabled="loading"
-          @tap="handleFinishSetup"
-        >
-          <text class="popup-confirm-text">{{ loading ? '保存中...' : '确认授权' }}</text>
-        </button>
-
-        <text class="popup-skip" @tap="handleSkipSetup">暂不授权</text>
-      </view>
-    </view>
-
-    <!-- Main content (login step) -->
+    <!-- Main content -->
     <view class="content">
       <!-- Logo area -->
       <view class="logo-area">
@@ -277,7 +309,7 @@ function handleSkipSetup() {
         <text class="app-subtitle">{{ isH5 ? '管理员登录' : showDoctorLogin ? '授权医生微信登录' : '智能慢性病康复问诊服务' }}</text>
       </view>
 
-      <!-- H5: Admin login form (web browser) -->
+      <!-- H5: Admin login form -->
       <view v-if="isH5" class="admin-form">
         <input
           class="admin-input"
@@ -302,18 +334,18 @@ function handleSkipSetup() {
         </button>
       </view>
 
-      <!-- Mini-program: Feature cards (patient mode) -->
+      <!-- Mini-program: Patient feature highlights -->
       <view v-if="!isH5 && !showDoctorLogin" class="features">
         <view class="feature-item">
-          <text class="feature-icon">⚡</text>
+          <SvgIcon name="zap" :size="20" color="#f59e0b"  />
           <text class="feature-text">AI 实时解答康复问题</text>
         </view>
         <view class="feature-item">
-          <text class="feature-icon">🔒</text>
+          <SvgIcon name="lock" :size="20" color="#3b82f6"  />
           <text class="feature-text">数据安全，隐私保护</text>
         </view>
         <view class="feature-item">
-          <text class="feature-icon">📋</text>
+          <SvgIcon name="clipboard-list" :size="20" color="#10b981"  />
           <text class="feature-text">历史记录随时查看</text>
         </view>
       </view>
@@ -321,18 +353,22 @@ function handleSkipSetup() {
       <!-- Mini-program: Doctor login info -->
       <view v-if="!isH5 && showDoctorLogin" class="doctor-info">
         <view class="feature-item">
-          <text class="feature-icon">👨‍⚕️</text>
+          <SvgIcon name="stethoscope" :size="20" color="#16a34a"  />
           <text class="feature-text">使用微信登录进入医生工作台</text>
         </view>
         <view class="feature-item">
-          <text class="feature-icon">🔐</text>
+          <SvgIcon name="shield-check" :size="20" color="#3b82f6"  />
           <text class="feature-text">需由管理员授权后方可使用</text>
+        </view>
+        <view class="feature-item">
+          <SvgIcon name="info" :size="20" color="#f59e0b"  />
+          <text class="feature-text">首次登录需绑定医生身份</text>
         </view>
       </view>
     </view>
 
     <!-- Bottom area (WeChat login - mini-program only) -->
-    <view v-if="!isH5 && !showProfileSetup" class="bottom-area">
+    <view v-if="!isH5" class="bottom-area">
       <!-- Privacy agreement -->
       <view class="agreement" @tap="toggleAgreed">
         <view :class="['checkbox', agreed ? 'checkbox-checked' : '']">
@@ -343,15 +379,13 @@ function handleSkipSetup() {
         </text>
       </view>
 
-      <!-- Login button -->
+      <!-- Patient login button -->
       <button
         v-if="!showDoctorLogin"
         :class="['login-btn', agreed ? 'login-btn-active' : 'login-btn-inactive']"
-        :loading="loading"
-        :disabled="loading"
-        @tap="handleLogin"
+        @tap="handleLoginTap"
       >
-        <text class="login-btn-text">{{ loading ? '登录中...' : '微信一键登录' }}</text>
+        <text class="login-btn-text">微信一键登录</text>
       </button>
 
       <!-- Doctor WeChat login button -->
@@ -365,14 +399,112 @@ function handleSkipSetup() {
         <text class="login-btn-text">{{ loading ? '登录中...' : '医生微信登录' }}</text>
       </button>
 
-      <text v-if="!showDoctorLogin" class="hint">登录即可享受完整的慢性病康复问诊服务</text>
       <text v-if="showDoctorLogin" class="hint-link" @tap="hideDoctorLogin">返回患者登录</text>
+    </view>
+
+    <!-- Phone verification popup for doctor binding -->
+    <view v-if="showPhoneVerify" class="popup-mask">
+      <view class="popup-card" @tap.stop>
+        <text class="popup-title">医生身份验证</text>
+        <text class="popup-tip">请输入管理员预留的姓名和手机号</text>
+
+        <view class="phone-input-area">
+          <view class="phone-input-wrap">
+            <SvgIcon name="user" :size="16" color="#999" />
+            <input
+              v-model="doctorName"
+              class="phone-input name-input"
+              placeholder="请输入真实姓名"
+              placeholder-class="input-placeholder"
+            />
+          </view>
+          <view class="phone-input-wrap">
+            <text class="phone-prefix">+86</text>
+            <input
+              v-model="doctorPhone"
+              class="phone-input"
+              type="number"
+              maxlength="11"
+              placeholder="请输入手机号"
+              placeholder-class="input-placeholder"
+            />
+          </view>
+        </view>
+
+        <view class="popup-actions">
+          <view class="popup-cancel-btn" @tap="cancelPhoneVerify">
+            <text class="popup-cancel-text">取消</text>
+          </view>
+          <view
+            :class="['popup-confirm-btn', 'phone-verify-btn-wrap', loading ? 'popup-confirm-disabled' : '']"
+            @tap="handlePhoneVerify"
+          >
+            <text class="popup-confirm-text">{{ loading ? '验证中...' : '验证绑定' }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- Profile popup -->
+    <view v-if="showProfilePopup" class="popup-mask">
+      <view class="popup-card" @tap.stop>
+        <text class="popup-title">完善个人信息</text>
+        <text class="popup-tip">请授权或填写用户名后登录</text>
+
+        <!-- Avatar picker -->
+        <view class="popup-avatar-area">
+          <view class="popup-avatar-preview" @tap="handleAlbumAvatar">
+            <image
+              v-if="tempAvatarUrl"
+              class="popup-avatar-img"
+              :src="tempAvatarUrl"
+              mode="aspectFill"
+            />
+            <view v-else class="popup-avatar-placeholder">
+              <SvgIcon name="user" :size="24" color="#999"  />
+            </view>
+          </view>
+          <view class="popup-avatar-actions">
+            <button class="popup-wx-avatar-btn" open-type="chooseAvatar" @chooseavatar="handleWxAvatar">
+              <text class="popup-wx-avatar-text">授权微信头像</text>
+            </button>
+            <text class="popup-album-link" @tap.stop="handleAlbumAvatar">从相册选择</text>
+          </view>
+        </view>
+
+        <!-- Nickname input: WeChat authorize + manual input -->
+        <view class="popup-nickname-wrap">
+          <input
+            class="popup-nickname-input"
+            type="nickname"
+            :value="tempNickname"
+            placeholder="点击授权微信昵称或手动输入"
+            placeholder-class="input-placeholder"
+            @change="handleNicknameChange"
+            @blur="handleNicknameBlur"
+            @input="handleNicknameBlur"
+          />
+        </view>
+        <text class="popup-nickname-required">* 用户名为必填项</text>
+
+        <!-- Action buttons -->
+        <view class="popup-actions">
+          <view class="popup-cancel-btn" @tap="closeProfilePopup">
+            <text class="popup-cancel-text">取消</text>
+          </view>
+          <view
+            :class="['popup-confirm-btn', loading ? 'popup-confirm-disabled' : '']"
+            @tap="handleConfirmLogin"
+          >
+            <text class="popup-confirm-text">{{ loading ? '登录中...' : '确认登录' }}</text>
+          </view>
+        </view>
+      </view>
     </view>
   </view>
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
 
 .page {
   min-height: 100vh;
@@ -428,6 +560,7 @@ function handleSkipSetup() {
 .feature-item {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 20rpx;
   padding: 24rpx 32rpx;
   background: $white;
@@ -437,6 +570,7 @@ function handleSkipSetup() {
 
 .feature-icon {
   font-size: 40rpx;
+  flex-shrink: 0;
 }
 
 .feature-text {
@@ -560,11 +694,6 @@ function handleSkipSetup() {
   color: $white;
 }
 
-.hint {
-  font-size: $font-size-xs;
-  color: $text-placeholder;
-}
-
 .hint-link {
   font-size: $font-size-sm;
   color: $text-secondary;
@@ -588,7 +717,7 @@ function handleSkipSetup() {
   background: #86d9a0;
 }
 
-/* Profile authorization popup */
+/* Profile popup */
 .popup-mask {
   position: fixed;
   top: 0;
@@ -603,7 +732,7 @@ function handleSkipSetup() {
 }
 
 .popup-card {
-  width: 600rpx;
+  width: 620rpx;
   background: $white;
   border-radius: 32rpx;
   padding: 48rpx 40rpx;
@@ -619,42 +748,37 @@ function handleSkipSetup() {
   margin-bottom: 12rpx;
 }
 
-.popup-desc {
+.popup-tip {
   font-size: $font-size-sm;
-  color: $text-secondary;
-  text-align: center;
+  color: $text-placeholder;
   margin-bottom: 40rpx;
-  line-height: 1.5;
 }
 
-.popup-avatar-btn {
+.popup-avatar-area {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 12rpx;
-  background: transparent;
-  border: none;
-  padding: 0;
+  gap: 32rpx;
   margin-bottom: 32rpx;
+  width: 100%;
 }
 
-.popup-avatar-btn::after {
-  border: none;
+.popup-avatar-preview {
+  flex-shrink: 0;
 }
 
 .popup-avatar-img {
-  width: 128rpx;
-  height: 128rpx;
+  width: 120rpx;
+  height: 120rpx;
   border-radius: 50%;
   border: 4rpx solid $primary-color;
 }
 
 .popup-avatar-placeholder {
-  width: 128rpx;
-  height: 128rpx;
+  width: 120rpx;
+  height: 120rpx;
   border-radius: 50%;
-  background: #f0f7ff;
-  border: 4rpx dashed $primary-color;
+  background: $bg-color;
+  border: 4rpx dashed $border-color;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -664,18 +788,43 @@ function handleSkipSetup() {
   font-size: 48rpx;
 }
 
-.popup-avatar-hint {
+.popup-avatar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.popup-wx-avatar-btn {
+  background: $primary-color;
+  border-radius: 32rpx;
+  padding: 12rpx 28rpx;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.popup-wx-avatar-btn::after {
+  border: none;
+}
+
+.popup-wx-avatar-text {
+  font-size: $font-size-sm;
+  color: $white;
+}
+
+.popup-album-link {
   font-size: $font-size-xs;
-  color: $primary-color;
+  color: $text-placeholder;
+  text-align: center;
 }
 
 .popup-nickname-wrap {
   width: 100%;
   background: $bg-color;
-  border-radius: $radius-base;
+  border-radius: $radius-lg;
   padding: 0 28rpx;
-  margin-bottom: 36rpx;
-  height: 80rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
 }
@@ -687,32 +836,99 @@ function handleSkipSetup() {
   text-align: center;
 }
 
-.popup-confirm-btn {
+.popup-nickname-required {
+  font-size: $font-size-xs;
+  color: $danger-color;
+  margin-top: 12rpx;
+  align-self: flex-start;
+  padding-left: 8rpx;
+}
+
+.popup-actions {
+  display: flex;
+  gap: 24rpx;
   width: 100%;
+  margin-top: 36rpx;
+}
+
+.popup-cancel-btn {
+  flex: 1;
+  height: 88rpx;
+  border-radius: 44rpx;
+  background: $bg-color;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:active {
+    background: #ebebeb;
+  }
+}
+
+.popup-cancel-text {
+  font-size: $font-size-base;
+  color: $text-secondary;
+}
+
+.popup-confirm-btn {
+  flex: 1;
   height: 88rpx;
   border-radius: 44rpx;
   background: $primary-color;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  box-shadow: $shadow-base;
+
+  &:active {
+    opacity: 0.85;
+  }
 }
 
-.popup-confirm-btn::after {
-  border: none;
+.popup-confirm-disabled {
+  opacity: 0.6;
 }
 
 .popup-confirm-text {
-  font-size: $font-size-lg;
+  font-size: $font-size-base;
   font-weight: bold;
   color: $white;
 }
 
-.popup-skip {
-  font-size: $font-size-sm;
-  color: $text-placeholder;
-  margin-top: 20rpx;
-  padding: 8rpx 16rpx;
+.phone-input-area {
+  width: 100%;
+  padding: 24rpx 0 8rpx;
+}
+
+.phone-input-wrap {
+  display: flex;
+  align-items: center;
+  background: $bg-color;
+  border-radius: $radius-lg;
+  padding: 0 28rpx;
+  height: 96rpx;
+}
+
+.phone-prefix {
+  font-size: $font-size-lg;
+  color: $text-primary;
+  font-weight: 600;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.phone-input {
+  flex: 1;
+  font-size: 36rpx;
+  color: $text-primary;
+  height: 96rpx;
+  letter-spacing: 4rpx;
+}
+
+.name-input {
+  text-align: center;
+}
+
+.phone-verify-btn-wrap {
+  background: #16a34a !important;
 }
 </style>

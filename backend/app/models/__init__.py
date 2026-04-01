@@ -3,5 +3,8 @@ from app.models.session import Session
 from app.models.message import Message
 from app.models.health_profile import HealthProfile
 from app.models.doctor_profile import DoctorProfile
+from app.models.article import Article, ArticleLike
+from app.models.suggested_question import SuggestedQuestion
+from app.models.feedback import Feedback
 
-__all__ = ["User", "Session", "Message", "HealthProfile", "DoctorProfile"]
+__all__ = ["User", "Session", "Message", "HealthProfile", "DoctorProfile", "Article", "ArticleLike", "SuggestedQuestion", "Feedback"]

@@ -2,15 +2,21 @@
 import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '../../../stores/user'
-import { getDoctorList, createSession } from '../../../api/consultation'
+import { getDoctorList } from '../../../api/consultation'
+import { API_BASE_URL } from '../../../utils/constants'
+import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
 interface DoctorItem {
   id: number
+  user_id: number
   nickname: string
   avatar_url?: string
+  title?: string
   specialty?: string
+  hospital?: string
+  department?: string
   introduction?: string
   is_active: boolean
 }
@@ -22,7 +28,6 @@ const page = ref(1)
 const hasMore = ref(true)
 const PAGE_SIZE = 20
 const searchText = ref('')
-const creatingSession = ref<number | null>(null)
 
 onShow(async () => {
   if (!userStore.isLoggedIn) {
@@ -58,6 +63,11 @@ async function loadDoctors(reset = true) {
   }
 }
 
+function parseTitles(title?: string): string[] {
+  if (!title) return []
+  return title.split('、').filter(Boolean)
+}
+
 async function loadMore() {
   await loadDoctors(false)
 }
@@ -71,20 +81,19 @@ function onClearSearch() {
   loadDoctors(true)
 }
 
-async function handleStartConsultation(doctor: DoctorItem) {
-  if (creatingSession.value !== null) return
-  creatingSession.value = doctor.id
-  try {
-    const session = await createSession(doctor.id)
-    uni.navigateTo({
-      url: `/pages/consultation/chat/chat?sessionUid=${session.session_uid}&doctorName=${encodeURIComponent(doctor.nickname)}`,
-    })
-  } catch (err: any) {
-    uni.showToast({ title: err.message || '创建失败，请重试', icon: 'none' })
-  } finally {
-    creatingSession.value = null
-  }
+async function handleCardTap(doctor: DoctorItem) {
+  uni.navigateTo({
+    url: `/pages/consultation/doctor-detail/doctor-detail?doctorId=${doctor.id}`,
+  })
 }
+
+function getPhotoUrl(url?: string) {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return API_BASE_URL + url
+}
+
+const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
 
 function getInitial(name: string) {
   return name ? name.slice(0, 1) : '医'
@@ -92,15 +101,15 @@ function getInitial(name: string) {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <!-- Search bar -->
     <view class="search-bar">
       <view class="search-input-wrap">
-        <text class="search-icon">&#x1F50D;</text>
+        <SvgIcon name="search" :size="careIcon(14)" color="#999" class="search-icon-svg"  />
         <input
           v-model="searchText"
           class="search-input"
-          placeholder="搜索医生姓名或专科"
+          placeholder="搜索医生姓名、科室或专长"
           confirm-type="search"
           @confirm="onSearch"
         />
@@ -118,7 +127,7 @@ function getInitial(name: string) {
 
     <!-- Empty state -->
     <view v-else-if="!loading && doctors.length === 0" class="empty-state">
-      <text class="empty-icon">&#x1F468;&#x200D;&#x2695;&#xFE0F;</text>
+      <SvgIcon name="stethoscope" :size="careIcon(48)" color="#999"  />
       <text class="empty-title">{{ searchText ? '未找到匹配的医生' : '暂无可用医生' }}</text>
     </view>
 
@@ -137,13 +146,14 @@ function getInitial(name: string) {
         v-for="doctor in doctors"
         :key="doctor.id"
         class="doctor-card"
+        @tap="handleCardTap(doctor)"
       >
         <!-- Avatar -->
         <view class="avatar-wrap">
           <image
             v-if="doctor.avatar_url"
             class="avatar-img"
-            :src="doctor.avatar_url"
+            :src="getPhotoUrl(doctor.avatar_url)"
             mode="aspectFill"
           />
           <view v-else class="avatar-placeholder">
@@ -154,16 +164,20 @@ function getInitial(name: string) {
         <!-- Info -->
         <view class="doctor-info">
           <text class="doctor-name">{{ doctor.nickname }}</text>
-          <text v-if="doctor.specialty" class="doctor-specialty">{{ doctor.specialty }}</text>
-          <text v-if="doctor.introduction" class="doctor-intro">{{ doctor.introduction }}</text>
-        </view>
 
-        <!-- Consult button -->
-        <view
-          :class="['consult-btn', creatingSession === doctor.id ? 'consult-btn-loading' : '']"
-          @tap="handleStartConsultation(doctor)"
-        >
-          <text class="consult-text">{{ creatingSession === doctor.id ? '...' : '问诊' }}</text>
+          <!-- Tags: department + title -->
+          <view class="tag-row">
+            <text v-if="doctor.department" class="tag tag-dept">{{ doctor.department }}</text>
+            <text v-for="t in parseTitles(doctor.title)" :key="t" class="tag tag-title">{{ t }}</text>
+          </view>
+
+          <!-- Hospital -->
+          <view v-if="doctor.hospital" class="hospital-row">
+            <text class="hospital-text">{{ doctor.hospital }}</text>
+          </view>
+
+          <!-- Introduction -->
+          <text v-if="doctor.introduction" class="intro-text">简介：{{ doctor.introduction }}</text>
         </view>
       </view>
 
@@ -177,9 +191,10 @@ function getInitial(name: string) {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
+@use '../../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   background: $bg-color;
   display: flex;
@@ -201,8 +216,7 @@ function getInitial(name: string) {
   box-shadow: $shadow-sm;
 }
 
-.search-icon {
-  font-size: 28rpx;
+.search-icon-svg {
   margin-right: 12rpx;
   flex-shrink: 0;
 }
@@ -263,7 +277,7 @@ function getInitial(name: string) {
 }
 
 .empty-icon {
-  font-size: 96rpx;
+  margin-bottom: 8rpx;
 }
 
 .empty-title {
@@ -276,8 +290,7 @@ function getInitial(name: string) {
 }
 
 .list-header {
-  padding: 20rpx 32rpx;
-  background: $bg-color;
+  padding: 20rpx 32rpx 8rpx;
 }
 
 .list-header-text {
@@ -287,27 +300,34 @@ function getInitial(name: string) {
 
 .doctor-card {
   display: flex;
-  align-items: center;
-  padding: 24rpx 32rpx;
+  margin: 16rpx 24rpx;
+  padding: 32rpx;
   background: $white;
-  margin-bottom: 2rpx;
-  gap: 24rpx;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-sm;
+  gap: 28rpx;
+
+  &:active {
+    background: #f8fbff;
+  }
 }
 
 .avatar-wrap {
   flex-shrink: 0;
+  padding-top: 4rpx;
 }
 
 .avatar-img {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 48rpx;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 60rpx;
+  border: 2rpx solid #e8f3ff;
 }
 
 .avatar-placeholder {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 48rpx;
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 60rpx;
   background: #e8f5e9;
   display: flex;
   align-items: center;
@@ -315,7 +335,7 @@ function getInitial(name: string) {
 }
 
 .avatar-text {
-  font-size: 40rpx;
+  font-size: 48rpx;
   font-weight: bold;
   color: #4caf50;
 }
@@ -326,48 +346,56 @@ function getInitial(name: string) {
 }
 
 .doctor-name {
-  font-size: $font-size-md;
+  font-size: 34rpx;
   font-weight: bold;
   color: $text-primary;
   display: block;
-  margin-bottom: 6rpx;
+  margin-bottom: 12rpx;
 }
 
-.doctor-specialty {
-  font-size: $font-size-sm;
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.tag {
+  font-size: 22rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 6rpx;
+  border: 2rpx solid;
+}
+
+.tag-dept {
   color: $primary-color;
-  display: block;
-  margin-bottom: 4rpx;
+  border-color: #c8dffe;
+  background: #edf4ff;
 }
 
-.doctor-intro {
-  font-size: $font-size-xs;
-  color: $text-secondary;
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.tag-title {
+  color: #0d9488;
+  border-color: #b2dfdb;
+  background: #e0f2f1;
 }
 
-.consult-btn {
-  flex-shrink: 0;
-  background: $primary-color;
-  border-radius: 32rpx;
-  padding: 12rpx 28rpx;
-
-  &:active {
-    opacity: 0.85;
-  }
+.hospital-row {
+  margin-bottom: 10rpx;
 }
 
-.consult-btn-loading {
-  background: #b0cff7;
-}
-
-.consult-text {
+.hospital-text {
   font-size: $font-size-sm;
-  font-weight: bold;
-  color: $white;
+  color: $text-primary;
+}
+
+.intro-text {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 
 .no-more {

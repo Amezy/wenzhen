@@ -31,6 +31,14 @@ export function updateProfile(data: { nickname?: string; avatar_url?: string }):
   })
 }
 
+export function bindDoctor(phone: string, name: string): Promise<LoginResponse> {
+  return request<LoginResponse>({
+    url: '/api/auth/bind-doctor',
+    method: 'POST',
+    data: { phone, name },
+  })
+}
+
 export function uploadAvatar(filePath: string): Promise<{ avatar_url: string }> {
   return new Promise((resolve, reject) => {
     uni.uploadFile({
@@ -40,9 +48,15 @@ export function uploadAvatar(filePath: string): Promise<{ avatar_url: string }> 
       header: { Authorization: `Bearer ${getToken()}` },
       success: (res) => {
         if (res.statusCode === 200) {
-          resolve(JSON.parse(res.data))
+          try {
+            resolve(JSON.parse(res.data as string))
+          } catch {
+            reject(new Error('响应解析失败'))
+          }
         } else {
-          reject(new Error('上传头像失败'))
+          let errMsg = '上传头像失败'
+          try { errMsg = JSON.parse(res.data as string)?.detail || errMsg } catch {}
+          reject(new Error(errMsg))
         }
       },
       fail: () => reject(new Error('上传头像失败')),

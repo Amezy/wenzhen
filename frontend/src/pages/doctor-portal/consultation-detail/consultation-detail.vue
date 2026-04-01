@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
 import { useUserStore } from '../../../stores/user'
-import { getConsultationMessages, replyToConsultation } from '../../../api/doctor-portal'
+import { getConsultationMessages, replyToConsultation, uploadConsultationImage } from '../../../api/doctor-portal'
 import { formatMessageTime } from '../../../utils/format'
+import { API_BASE_URL } from '../../../utils/constants'
 import MessageBubble from '../../../components/MessageBubble.vue'
+import InputBar from '../../../components/InputBar.vue'
 
 const userStore = useUserStore()
 
@@ -17,13 +19,13 @@ interface MessageItem {
 
 const sessionUid = ref('')
 const nickname = ref('')
+const patientAvatar = ref('')
 const messages = ref<MessageItem[]>([])
 const loading = ref(false)
 const sending = ref(false)
 const page = ref(1)
 const hasMore = ref(true)
 const PAGE_SIZE = 50
-const replyContent = ref('')
 const scrollToMessage = ref('')
 
 onMounted(async () => {
@@ -37,6 +39,8 @@ onMounted(async () => {
   const options = currentPage?.options || {}
   sessionUid.value = options.sessionUid || ''
   nickname.value = decodeURIComponent(options.nickname || '患者')
+  const rawAvatar = decodeURIComponent(options.patientAvatar || '')
+  patientAvatar.value = rawAvatar ? (rawAvatar.startsWith('http') ? rawAvatar : `${API_BASE_URL}${rawAvatar}`) : ''
 
   uni.setNavigationBarTitle({ title: nickname.value })
 
@@ -79,14 +83,25 @@ async function loadMore() {
   await loadMessages(false)
 }
 
-async function handleSend() {
-  const content = replyContent.value.trim()
+async function handleSend(content: string) {
   if (!content) return
   if (sending.value) return
   sending.value = true
   try {
     await replyToConsultation(sessionUid.value, content)
-    replyContent.value = ''
+    await loadMessages(true)
+  } catch (err: any) {
+    uni.showToast({ title: err.message || '发送失败', icon: 'none' })
+  } finally {
+    sending.value = false
+  }
+}
+
+async function handleSendImage(filePath: string) {
+  if (sending.value) return
+  sending.value = true
+  try {
+    await uploadConsultationImage(sessionUid.value, filePath)
     await loadMessages(true)
   } catch (err: any) {
     uni.showToast({ title: err.message || '发送失败', icon: 'none' })
@@ -97,6 +112,16 @@ async function handleSend() {
 
 function getPatientInitial() {
   return nickname.value ? nickname.value.slice(0, 1) : '患'
+}
+
+function getDoctorAvatar() {
+  const url = userStore.userInfo?.doctor_avatar_url || userStore.userInfo?.avatar_url
+  if (!url) return ''
+  return url.startsWith('http') ? url : `${API_BASE_URL}${url}`
+}
+
+function getDoctorName() {
+  return userStore.userInfo?.doctor_nickname || userStore.userInfo?.nickname || '医生'
 }
 </script>
 
@@ -120,10 +145,13 @@ function getPatientInitial() {
           :id="`msg-${msg.id}`"
         >
           <MessageBubble
-            :role="msg.role === 'doctor' ? 'assistant' : msg.role"
+            :role="msg.role === 'user' ? 'assistant' : 'user'"
             :content="msg.content"
             :time="formatMessageTime(msg.created_at)"
-            :userLabel="getPatientInitial()"
+            :userLabel="getDoctorName().slice(0, 1)"
+            :userAvatar="getDoctorAvatar()"
+            :assistantLabel="getPatientInitial()"
+            :assistantAvatar="patientAvatar"
           />
         </view>
       </view>
@@ -132,27 +160,17 @@ function getPatientInitial() {
     </scroll-view>
 
     <!-- Reply input -->
-    <view class="reply-bar">
-      <input
-        class="reply-input"
-        v-model="replyContent"
-        placeholder="输入回复内容..."
-        placeholder-class="input-placeholder"
-        confirm-type="send"
-        @confirm="handleSend"
-      />
-      <view
-        :class="['send-btn', (replyContent.trim() && !sending) ? 'send-btn-active' : 'send-btn-disabled']"
-        @tap="handleSend"
-      >
-        <text class="send-text">{{ sending ? '发送中' : '发送' }}</text>
-      </view>
-    </view>
+    <InputBar
+      :disabled="sending"
+      placeholder="输入回复内容..."
+      :showImage="true"
+      @send="handleSend"
+      @send-image="handleSendImage"
+    />
   </view>
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   height: 100vh;
@@ -184,55 +202,4 @@ function getPatientInitial() {
   height: 16rpx;
 }
 
-.reply-bar {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  padding: 16rpx 24rpx;
-  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
-  background: $white;
-  border-top: 2rpx solid $border-color;
-}
-
-.reply-input {
-  flex: 1;
-  height: 72rpx;
-  background: $bg-color;
-  border-radius: 36rpx;
-  padding: 0 24rpx;
-  font-size: $font-size-base;
-  color: $text-primary;
-}
-
-.input-placeholder {
-  color: $text-placeholder;
-}
-
-.send-btn {
-  height: 72rpx;
-  padding: 0 32rpx;
-  border-radius: 36rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.send-btn-active {
-  background: $primary-color;
-
-  &:active {
-    opacity: 0.85;
-  }
-}
-
-.send-btn-disabled {
-  background: #b0cff7;
-}
-
-.send-text {
-  font-size: $font-size-base;
-  font-weight: bold;
-  color: $white;
-}
 </style>

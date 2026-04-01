@@ -19,6 +19,7 @@ class Session(Base):
     message_count: Mapped[int] = mapped_column(Integer, default=0)
     session_type: Mapped[str] = mapped_column(String(16), default="ai", nullable=False)
     doctor_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=True)
+    doctor_profile_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc)

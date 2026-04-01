@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useHealthProfileStore } from '../../stores/health-profile'
+import { useUserStore } from '../../stores/user'
 import type { HealthProfileUpdateRequest } from '../../types/health-profile'
+import SvgIcon from '../../components/SvgIcon.vue'
 
 const healthStore = useHealthProfileStore()
+const userStore = useUserStore()
 
 const CHRONIC_DISEASE_OPTIONS = [
   '高血压', '糖尿病', '冠心病', '慢性阻塞性肺病',
@@ -18,12 +21,16 @@ const SLEEP_OPTIONS = ['很好', '良好', '一般', '较差', '很差']
 
 // Form state
 const gender = ref('')
+const birthDate = ref('')
 const height = ref('')
 const weight = ref('')
 const bloodType = ref('')
 const selectedDiseases = ref<string[]>([])
+const hasAllergies = ref<boolean | null>(null)
 const allergies = ref('')
 const currentMedications = ref('')
+const hasSurgery = ref<boolean | null>(null)
+const surgeryHistory = ref('')
 const medicalHistory = ref('')
 const recentReports = ref('')
 const dietHabits = ref('')
@@ -45,6 +52,15 @@ const bmi = computed(() => {
   return null
 })
 
+const bmiStatus = computed(() => {
+  if (!bmi.value) return ''
+  const b = parseFloat(bmi.value)
+  if (b < 18.5) return '偏瘦'
+  if (b < 24) return '正常'
+  if (b < 28) return '超重'
+  return '肥胖'
+})
+
 function parseDiseases(raw: string | null | undefined): string[] {
   if (!raw) return []
   try {
@@ -59,12 +75,16 @@ onMounted(() => {
   const p = healthStore.profile
   if (p) {
     gender.value = p.gender || ''
+    birthDate.value = p.birth_date || ''
     height.value = p.height ? String(p.height) : ''
     weight.value = p.weight ? String(p.weight) : ''
     bloodType.value = p.blood_type || ''
     selectedDiseases.value = parseDiseases(p.chronic_diseases)
+    hasAllergies.value = p.allergies ? true : null
     allergies.value = p.allergies || ''
     currentMedications.value = p.current_medications || ''
+    hasSurgery.value = p.surgery_history ? true : null
+    surgeryHistory.value = p.surgery_history || ''
     medicalHistory.value = p.medical_history || ''
     recentReports.value = p.recent_reports || ''
     dietHabits.value = p.diet_habits || ''
@@ -75,6 +95,10 @@ onMounted(() => {
     notes.value = p.notes || ''
   }
 })
+
+function onBirthDateChange(e: any) {
+  birthDate.value = e.detail.value
+}
 
 function toggleDisease(disease: string) {
   const idx = selectedDiseases.value.indexOf(disease)
@@ -91,12 +115,16 @@ async function handleSave() {
 
   const data: HealthProfileUpdateRequest = {}
   if (gender.value) data.gender = gender.value
+  if (birthDate.value) data.birth_date = birthDate.value
   if (height.value) data.height = parseFloat(height.value)
   if (weight.value) data.weight = parseFloat(weight.value)
   if (bloodType.value) data.blood_type = bloodType.value
   if (selectedDiseases.value.length) data.chronic_diseases = JSON.stringify(selectedDiseases.value)
-  if (allergies.value) data.allergies = allergies.value
+  if (hasAllergies.value === false) data.allergies = ''
+  else if (allergies.value) data.allergies = allergies.value
   if (currentMedications.value) data.current_medications = currentMedications.value
+  if (hasSurgery.value === false) data.surgery_history = ''
+  else if (surgeryHistory.value) data.surgery_history = surgeryHistory.value
   if (medicalHistory.value) data.medical_history = medicalHistory.value
   if (recentReports.value) data.recent_reports = recentReports.value
   if (dietHabits.value) data.diet_habits = dietHabits.value
@@ -121,221 +149,216 @@ async function handleSave() {
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <scroll-view class="scroll" scroll-y>
-      <!-- Gender section -->
+
+      <!-- ── 基本信息 ── -->
       <view class="section">
-        <text class="section-title">基本信息</text>
-        <view class="form-card">
-          <view class="form-row last">
-            <text class="form-label">性别</text>
-            <view class="option-chips">
-              <view
-                v-for="opt in GENDER_OPTIONS"
-                :key="opt"
-                :class="['option-chip', gender === opt ? 'option-chip-active' : '']"
-                @tap="gender = opt"
-              >
-                <text :class="['option-chip-text', gender === opt ? 'option-chip-text-active' : '']">{{ opt }}</text>
+        <view class="section-header">
+          <view class="section-dot dot-blue" />
+          <text class="section-title">基本信息</text>
+        </view>
+        <view class="card">
+          <view class="field">
+            <text class="field-label">性别</text>
+            <view class="chips">
+              <view v-for="opt in GENDER_OPTIONS" :key="opt" :class="['chip', gender === opt ? 'chip-active' : '']" @tap="gender = opt">
+                <text :class="['chip-text', gender === opt ? 'chip-text-active' : '']">{{ opt }}</text>
+              </view>
+            </view>
+          </view>
+          <view class="field">
+            <text class="field-label">出生日期</text>
+            <picker mode="date" :value="birthDate" start="1920-01-01" end="2026-01-01" @change="onBirthDateChange">
+              <view class="picker-box">
+                <text :class="birthDate ? 'picker-value' : 'picker-placeholder'">{{ birthDate || '请选择出生日期' }}</text>
+                <text class="picker-arrow">&#9662;</text>
+              </view>
+            </picker>
+          </view>
+        </view>
+      </view>
+
+      <!-- ── 体型数据 ── -->
+      <view class="section">
+        <view class="section-header">
+          <view class="section-dot dot-green" />
+          <text class="section-title">体型数据</text>
+        </view>
+        <view class="card">
+          <view class="metric-row">
+            <view class="metric-field">
+              <text class="field-label">身高</text>
+              <view class="input-with-unit">
+                <input class="num-input" v-model="height" type="digit" placeholder="170" placeholder-class="num-placeholder" />
+                <text class="input-unit">cm</text>
+              </view>
+            </view>
+            <view class="metric-field">
+              <text class="field-label">体重</text>
+              <view class="input-with-unit">
+                <input class="num-input" v-model="weight" type="digit" placeholder="65" placeholder-class="num-placeholder" />
+                <text class="input-unit">kg</text>
+              </view>
+            </view>
+            <view class="metric-field metric-bmi">
+              <text class="field-label">BMI</text>
+              <view class="bmi-display">
+                <text class="bmi-value">{{ bmi || '--' }}</text>
+                <text v-if="bmiStatus" class="bmi-badge">{{ bmiStatus }}</text>
+              </view>
+            </view>
+          </view>
+          <view class="field">
+            <text class="field-label">血型</text>
+            <view class="chips">
+              <view v-for="opt in BLOOD_TYPE_OPTIONS" :key="opt" :class="['chip', bloodType === opt ? 'chip-active' : '']" @tap="bloodType = opt">
+                <text :class="['chip-text', bloodType === opt ? 'chip-text-active' : '']">{{ opt }}</text>
               </view>
             </view>
           </view>
         </view>
       </view>
 
-      <!-- Body metrics section -->
+      <!-- ── 慢性疾病 ── -->
       <view class="section">
-        <text class="section-title">体型数据</text>
-        <view class="form-card">
-          <view class="form-row">
-            <text class="form-label">身高 (cm)</text>
-            <input
-              class="form-input"
-              v-model="height"
-              type="digit"
-              placeholder="如：170"
-              placeholder-class="input-placeholder"
-            />
-          </view>
-          <view class="form-row">
-            <text class="form-label">体重 (kg)</text>
-            <input
-              class="form-input"
-              v-model="weight"
-              type="digit"
-              placeholder="如：65"
-              placeholder-class="input-placeholder"
-            />
-          </view>
-          <view class="form-row">
-            <text class="form-label">BMI（自动计算）</text>
-            <text class="form-value-computed">{{ bmi || '--' }}</text>
-          </view>
-          <view class="form-row last">
-            <text class="form-label">血型</text>
-            <view class="option-chips">
-              <view
-                v-for="opt in BLOOD_TYPE_OPTIONS"
-                :key="opt"
-                :class="['option-chip', bloodType === opt ? 'option-chip-active' : '']"
-                @tap="bloodType = opt"
-              >
-                <text :class="['option-chip-text', bloodType === opt ? 'option-chip-text-active' : '']">{{ opt }}</text>
-              </view>
+        <view class="section-header">
+          <view class="section-dot dot-orange" />
+          <text class="section-title">慢性疾病</text>
+          <text class="section-hint">可多选</text>
+        </view>
+        <view class="card disease-card">
+          <view class="disease-grid">
+            <view
+              v-for="disease in CHRONIC_DISEASE_OPTIONS"
+              :key="disease"
+              :class="['disease-chip', selectedDiseases.includes(disease) ? 'disease-chip-active' : '']"
+              @tap="toggleDisease(disease)"
+            >
+              <text :class="['disease-chip-text', selectedDiseases.includes(disease) ? 'disease-chip-text-active' : '']">{{ disease }}</text>
             </view>
           </view>
         </view>
       </view>
 
-      <!-- Chronic diseases -->
+      <!-- ── 健康与就医 ── -->
       <view class="section">
-        <text class="section-title">慢性疾病（可多选）</text>
-        <view class="disease-grid">
-          <view
-            v-for="disease in CHRONIC_DISEASE_OPTIONS"
-            :key="disease"
-            :class="['disease-chip', selectedDiseases.includes(disease) ? 'disease-chip-active' : '']"
-            @tap="toggleDisease(disease)"
-          >
-            <text :class="['disease-chip-text', selectedDiseases.includes(disease) ? 'disease-chip-text-active' : '']">
-              {{ disease }}
-            </text>
+        <view class="section-header">
+          <view class="section-dot dot-red" />
+          <text class="section-title">健康与就医资料</text>
+        </view>
+        <view class="card">
+          <!-- 过敏 -->
+          <view class="field">
+            <text class="field-label">有无过敏史</text>
+            <view class="bool-group">
+              <view :class="['bool-btn', hasAllergies === true ? 'bool-active' : '']" @tap="hasAllergies = true">
+                <text :class="hasAllergies === true ? 'bool-text-active' : 'bool-text'">有</text>
+              </view>
+              <view :class="['bool-btn', hasAllergies === false ? 'bool-active' : '']" @tap="hasAllergies = false; allergies = ''">
+                <text :class="hasAllergies === false ? 'bool-text-active' : 'bool-text'">无</text>
+              </view>
+            </view>
+          </view>
+          <view v-if="hasAllergies === true" class="field sub-field">
+            <input class="text-input" v-model="allergies" placeholder="如：青霉素过敏" placeholder-class="input-placeholder" />
+          </view>
+          <!-- 手术 -->
+          <view class="field">
+            <text class="field-label">有无手术史</text>
+            <view class="bool-group">
+              <view :class="['bool-btn', hasSurgery === true ? 'bool-active' : '']" @tap="hasSurgery = true">
+                <text :class="hasSurgery === true ? 'bool-text-active' : 'bool-text'">有</text>
+              </view>
+              <view :class="['bool-btn', hasSurgery === false ? 'bool-active' : '']" @tap="hasSurgery = false; surgeryHistory = ''">
+                <text :class="hasSurgery === false ? 'bool-text-active' : 'bool-text'">无</text>
+              </view>
+            </view>
+          </view>
+          <view v-if="hasSurgery === true" class="field sub-field">
+            <input class="text-input" v-model="surgeryHistory" placeholder="如：2022年阑尾炎手术" placeholder-class="input-placeholder" />
+          </view>
+          <!-- 用药 -->
+          <view class="field">
+            <text class="field-label">当前用药</text>
+            <input class="text-input" v-model="currentMedications" placeholder="如：二甲双胍、硝苯地平" placeholder-class="input-placeholder" />
+          </view>
+          <!-- 就医 -->
+          <view class="field">
+            <text class="field-label">就医历史</text>
+            <textarea class="area-input" v-model="medicalHistory" placeholder="如：2023年住院治疗高血压" placeholder-class="input-placeholder" :auto-height="true" :maxlength="500" />
+          </view>
+          <!-- 报告 -->
+          <view class="field">
+            <text class="field-label">近期检查报告</text>
+            <textarea class="area-input" v-model="recentReports" placeholder="如：血常规正常，血糖偏高" placeholder-class="input-placeholder" :auto-height="true" :maxlength="500" />
           </view>
         </view>
       </view>
 
-      <!-- Medical info section -->
+      <!-- ── 生活信息 ── -->
       <view class="section">
-        <text class="section-title">健康与就医资料</text>
-        <view class="form-card">
-          <view class="form-row">
-            <text class="form-label">过敏史</text>
-            <input
-              class="form-input"
-              v-model="allergies"
-              placeholder="如：青霉素过敏"
-              placeholder-class="input-placeholder"
-            />
+        <view class="section-header">
+          <view class="section-dot dot-purple" />
+          <text class="section-title">生活信息</text>
+        </view>
+        <view class="card">
+          <view class="field column-field">
+            <text class="field-label">运动频率</text>
+            <view class="chips wrap-chips">
+              <view v-for="opt in EXERCISE_OPTIONS" :key="opt" :class="['chip', exerciseFrequency === opt ? 'chip-active' : '']" @tap="exerciseFrequency = opt">
+                <text :class="['chip-text', exerciseFrequency === opt ? 'chip-text-active' : '']">{{ opt }}</text>
+              </view>
+            </view>
           </view>
-          <view class="form-row">
-            <text class="form-label">当前用药</text>
-            <input
-              class="form-input"
-              v-model="currentMedications"
-              placeholder="如：二甲双胍、硝苯地平"
-              placeholder-class="input-placeholder"
-            />
+          <view class="field column-field">
+            <text class="field-label">睡眠质量</text>
+            <view class="chips wrap-chips">
+              <view v-for="opt in SLEEP_OPTIONS" :key="opt" :class="['chip', sleepQuality === opt ? 'chip-active' : '']" @tap="sleepQuality = opt">
+                <text :class="['chip-text', sleepQuality === opt ? 'chip-text-active' : '']">{{ opt }}</text>
+              </view>
+            </view>
           </view>
-          <view class="form-row textarea-row">
-            <text class="form-label">就医历史</text>
-            <textarea
-              class="form-textarea"
-              v-model="medicalHistory"
-              placeholder="如：2023年住院治疗高血压"
-              placeholder-class="input-placeholder"
-              :auto-height="true"
-              :maxlength="500"
-            />
+          <view class="field">
+            <text class="field-label">饮食习惯</text>
+            <input class="text-input" v-model="dietHabits" placeholder="如：低盐低脂饮食" placeholder-class="input-placeholder" />
           </view>
-          <view class="form-row textarea-row last">
-            <text class="form-label">近期检查报告</text>
-            <textarea
-              class="form-textarea"
-              v-model="recentReports"
-              placeholder="如：血常规正常，血糖偏高"
-              placeholder-class="input-placeholder"
-              :auto-height="true"
-              :maxlength="500"
-            />
+          <view class="field inline-bool-row">
+            <view class="inline-bool-item">
+              <text class="field-label">吸烟</text>
+              <view class="bool-group">
+                <view :class="['bool-btn', smoking === true ? 'bool-active' : '']" @tap="smoking = true">
+                  <text :class="smoking === true ? 'bool-text-active' : 'bool-text'">是</text>
+                </view>
+                <view :class="['bool-btn', smoking === false ? 'bool-active' : '']" @tap="smoking = false">
+                  <text :class="smoking === false ? 'bool-text-active' : 'bool-text'">否</text>
+                </view>
+              </view>
+            </view>
+            <view class="inline-bool-item">
+              <text class="field-label">饮酒</text>
+              <view class="bool-group">
+                <view :class="['bool-btn', drinking === true ? 'bool-active' : '']" @tap="drinking = true">
+                  <text :class="drinking === true ? 'bool-text-active' : 'bool-text'">是</text>
+                </view>
+                <view :class="['bool-btn', drinking === false ? 'bool-active' : '']" @tap="drinking = false">
+                  <text :class="drinking === false ? 'bool-text-active' : 'bool-text'">否</text>
+                </view>
+              </view>
+            </view>
+          </view>
+          <view class="field">
+            <text class="field-label">其他备注</text>
+            <textarea class="area-input" v-model="notes" placeholder="其他需要说明的健康信息" placeholder-class="input-placeholder" :auto-height="true" :maxlength="500" />
           </view>
         </view>
       </view>
 
-      <!-- Lifestyle -->
-      <view class="section">
-        <text class="section-title">生活信息</text>
-        <view class="form-card">
-          <view class="form-row exercise-row">
-            <text class="form-label">运动频率</text>
-            <view class="option-chips">
-              <view
-                v-for="opt in EXERCISE_OPTIONS"
-                :key="opt"
-                :class="['option-chip', exerciseFrequency === opt ? 'option-chip-active' : '']"
-                @tap="exerciseFrequency = opt"
-              >
-                <text :class="['option-chip-text', exerciseFrequency === opt ? 'option-chip-text-active' : '']">{{ opt }}</text>
-              </view>
-            </view>
-          </view>
-          <view class="form-row exercise-row">
-            <text class="form-label">睡眠质量</text>
-            <view class="option-chips">
-              <view
-                v-for="opt in SLEEP_OPTIONS"
-                :key="opt"
-                :class="['option-chip', sleepQuality === opt ? 'option-chip-active' : '']"
-                @tap="sleepQuality = opt"
-              >
-                <text :class="['option-chip-text', sleepQuality === opt ? 'option-chip-text-active' : '']">{{ opt }}</text>
-              </view>
-            </view>
-          </view>
-          <view class="form-row">
-            <text class="form-label">饮食习惯</text>
-            <input
-              class="form-input"
-              v-model="dietHabits"
-              placeholder="如：低盐低脂饮食"
-              placeholder-class="input-placeholder"
-            />
-          </view>
-          <view class="form-row">
-            <text class="form-label">吸烟</text>
-            <view class="bool-chips">
-              <view :class="['bool-chip', smoking === true ? 'bool-chip-active' : '']" @tap="smoking = true">
-                <text :class="smoking === true ? 'bool-chip-text-active' : 'bool-chip-text'">是</text>
-              </view>
-              <view :class="['bool-chip', smoking === false ? 'bool-chip-active' : '']" @tap="smoking = false">
-                <text :class="smoking === false ? 'bool-chip-text-active' : 'bool-chip-text'">否</text>
-              </view>
-            </view>
-          </view>
-          <view class="form-row">
-            <text class="form-label">饮酒</text>
-            <view class="bool-chips">
-              <view :class="['bool-chip', drinking === true ? 'bool-chip-active' : '']" @tap="drinking = true">
-                <text :class="drinking === true ? 'bool-chip-text-active' : 'bool-chip-text'">是</text>
-              </view>
-              <view :class="['bool-chip', drinking === false ? 'bool-chip-active' : '']" @tap="drinking = false">
-                <text :class="drinking === false ? 'bool-chip-text-active' : 'bool-chip-text'">否</text>
-              </view>
-            </view>
-          </view>
-          <view class="form-row textarea-row last">
-            <text class="form-label">其他备注</text>
-            <textarea
-              class="form-textarea"
-              v-model="notes"
-              placeholder="其他需要说明的健康信息"
-              placeholder-class="input-placeholder"
-              :auto-height="true"
-              :maxlength="500"
-            />
-          </view>
+      <!-- Save -->
+      <view class="save-area">
+        <view :class="['save-btn', saving ? 'save-btn-disabled' : '']" @tap="handleSave">
+          <text class="save-btn-text">{{ saving ? '保存中...' : '保存档案' }}</text>
         </view>
-      </view>
-
-      <!-- Save button -->
-      <view class="section">
-        <button
-          class="save-btn"
-          :loading="saving"
-          :disabled="saving"
-          @tap="handleSave"
-        >
-          <text class="save-btn-text">{{ saving ? '保存中...' : '保存' }}</text>
-        </button>
       </view>
 
       <view class="bottom-space" />
@@ -344,9 +367,9 @@ async function handleSave() {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
-
+@use '../../styles/care-mode' as care;
 .page {
+  @include care.mode;
   min-height: 100vh;
   background: $bg-color;
 }
@@ -355,189 +378,367 @@ async function handleSave() {
   height: 100vh;
 }
 
+/* Sections */
 .section {
   padding: 0 24rpx;
-  margin-bottom: 16rpx;
+  margin-bottom: 12rpx;
 }
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 24rpx 4rpx 16rpx;
+}
+
+.section-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 6rpx;
+}
+
+.dot-blue { background: $primary-color; }
+.dot-green { background: #10b981; }
+.dot-orange { background: #f59e0b; }
+.dot-red { background: #ef4444; }
+.dot-purple { background: #8b5cf6; }
 
 .section-title {
-  font-size: $font-size-sm;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: $text-primary;
+}
+
+.section-hint {
+  font-size: 22rpx;
   color: $text-placeholder;
-  padding: 16rpx 8rpx 12rpx;
-  display: block;
+  margin-left: 4rpx;
 }
 
-.form-card {
+/* Card */
+.card {
   background: $white;
-  border-radius: $radius-lg;
-  overflow: hidden;
-  box-shadow: $shadow-sm;
+  border-radius: 24rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
 }
 
-.form-row {
+/* Field */
+.field {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 24rpx 28rpx;
-  border-bottom: 2rpx solid $border-color;
+  padding: 24rpx 0;
+  border-bottom: 2rpx solid #f5f5f5;
   gap: 16rpx;
 
-  &.last {
-    border-bottom: none;
-  }
-
-  &.exercise-row, &.textarea-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12rpx;
-  }
+  &:last-child { border-bottom: none; }
 }
 
-.form-label {
-  font-size: $font-size-base;
+.column-field {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+
+.sub-field {
+  padding-top: 0;
+  border-bottom: none;
+  margin-top: -12rpx;
+}
+
+.field-label {
+  font-size: 28rpx;
   color: $text-secondary;
   flex-shrink: 0;
-  min-width: 160rpx;
 }
 
-.form-input {
-  flex: 1;
-  font-size: $font-size-base;
-  color: $text-primary;
-  text-align: right;
-  min-height: 40rpx;
+/* Chips (single select) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
 }
 
-.form-textarea {
+.wrap-chips {
   width: 100%;
-  font-size: $font-size-base;
+}
+
+.chip {
+  padding: 12rpx 28rpx;
+  border-radius: 32rpx;
+  background: #f4f6f8;
+  border: 2rpx solid transparent;
+
+  &:active { opacity: 0.8; }
+}
+
+.chip-active {
+  background: #eef4ff;
+  border-color: $primary-color;
+}
+
+.chip-text {
+  font-size: 26rpx;
+  color: $text-secondary;
+}
+
+.chip-text-active {
+  color: $primary-color;
+  font-weight: 600;
+}
+
+/* Bool buttons */
+.bool-group {
+  display: flex;
+  gap: 12rpx;
+}
+
+.bool-btn {
+  width: 76rpx;
+  height: 56rpx;
+  border-radius: 28rpx;
+  background: #f4f6f8;
+  border: 2rpx solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:active { opacity: 0.8; }
+}
+
+.bool-active {
+  background: #eef4ff;
+  border-color: $primary-color;
+}
+
+.bool-text {
+  font-size: 26rpx;
+  color: $text-secondary;
+}
+
+.bool-text-active {
+  font-size: 26rpx;
+  color: $primary-color;
+  font-weight: 600;
+}
+
+/* Inline bool row (smoking + drinking side by side) */
+.inline-bool-row {
+  display: flex;
+  gap: 32rpx;
+}
+
+.inline-bool-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+/* Text input */
+.text-input {
+  flex: 1;
+  height: 64rpx;
+  background: #f8fafc;
+  border: 2rpx solid transparent;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
   color: $text-primary;
+  box-sizing: border-box;
+
+  &:focus {
+    border-color: $primary-color;
+    background: $white;
+  }
+}
+
+/* Textarea input */
+.area-input {
+  width: 100%;
   min-height: 80rpx;
+  background: #f8fafc;
+  border: 2rpx solid transparent;
+  border-radius: 16rpx;
+  padding: 16rpx 20rpx;
+  font-size: 28rpx;
+  color: $text-primary;
+  box-sizing: border-box;
   line-height: 1.6;
+
+  &:focus {
+    border-color: $primary-color;
+    background: $white;
+  }
 }
 
 .input-placeholder {
   color: $text-placeholder;
-  font-size: $font-size-sm;
+  font-size: 26rpx;
 }
 
-.form-value-computed {
-  font-size: $font-size-base;
-  color: $primary-color;
-  font-weight: bold;
+/* Picker */
+.picker-box {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8rpx;
+}
+
+.picker-value {
+  font-size: 28rpx;
+  color: $text-primary;
+}
+
+.picker-placeholder {
+  font-size: 26rpx;
+  color: $text-placeholder;
+}
+
+.picker-arrow {
+  font-size: 24rpx;
+  color: $text-placeholder;
+}
+
+/* Metric row (height/weight/bmi) */
+.metric-row {
+  display: flex;
+  gap: 16rpx;
+  padding: 24rpx 0;
+  border-bottom: 2rpx solid #f5f5f5;
+}
+
+.metric-field {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.metric-bmi {
+  flex: 0.8;
+}
+
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  height: 72rpx;
+  background: #f8fafc;
+  border-radius: 16rpx;
+  border: 2rpx solid transparent;
+  padding: 0 16rpx;
+
+  &:focus-within {
+    border-color: $primary-color;
+    background: $white;
+  }
+}
+
+.num-input {
+  flex: 1;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: $text-primary;
+  text-align: center;
+}
+
+.num-placeholder {
+  color: $text-placeholder;
+  font-weight: 400;
+  font-size: 28rpx;
+}
+
+.input-unit {
+  font-size: 22rpx;
+  color: $text-placeholder;
+  margin-left: 4rpx;
+}
+
+.bmi-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  height: 72rpx;
+  background: #f0fdf4;
+  border-radius: 16rpx;
+}
+
+.bmi-value {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #10b981;
+}
+
+.bmi-badge {
+  font-size: 20rpx;
+  color: #10b981;
+  background: #d1fae5;
+  border-radius: 12rpx;
+  padding: 2rpx 12rpx;
+  font-weight: 600;
+}
+
+/* Disease grid */
+.disease-card {
+  padding: 24rpx 28rpx;
 }
 
 .disease-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 16rpx;
-  background: $white;
-  border-radius: $radius-lg;
-  padding: 24rpx;
-  box-shadow: $shadow-sm;
 }
 
 .disease-chip {
-  padding: 12rpx 24rpx;
+  padding: 14rpx 28rpx;
   border-radius: 32rpx;
-  background: $bg-color;
-  border: 2rpx solid $border-color;
+  background: #f4f6f8;
+  border: 2rpx solid transparent;
+
+  &:active { opacity: 0.8; }
 }
 
 .disease-chip-active {
-  background: #e8f3ff;
-  border-color: $primary-color;
+  background: #fef3c7;
+  border-color: #f59e0b;
 }
 
 .disease-chip-text {
-  font-size: $font-size-sm;
+  font-size: 26rpx;
   color: $text-secondary;
 }
 
 .disease-chip-text-active {
-  color: $primary-color;
+  color: #b45309;
+  font-weight: 600;
 }
 
-.option-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12rpx;
-  width: 100%;
-}
-
-.option-chip {
-  padding: 10rpx 20rpx;
-  border-radius: 24rpx;
-  background: $bg-color;
-  border: 2rpx solid $border-color;
-}
-
-.option-chip-active {
-  background: #e8f3ff;
-  border-color: $primary-color;
-}
-
-.option-chip-text {
-  font-size: $font-size-sm;
-  color: $text-secondary;
-}
-
-.option-chip-text-active {
-  color: $primary-color;
-}
-
-.bool-chips {
-  display: flex;
-  gap: 16rpx;
-}
-
-.bool-chip {
-  width: 80rpx;
-  height: 56rpx;
-  border-radius: 28rpx;
-  background: $bg-color;
-  border: 2rpx solid $border-color;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.bool-chip-active {
-  background: #e8f3ff;
-  border-color: $primary-color;
-}
-
-.bool-chip-text {
-  font-size: $font-size-base;
-  color: $text-secondary;
-}
-
-.bool-chip-text-active {
-  font-size: $font-size-base;
-  color: $primary-color;
-  font-weight: bold;
+/* Save */
+.save-area {
+  padding: 24rpx 24rpx 0;
 }
 
 .save-btn {
-  width: 100%;
   height: 96rpx;
   border-radius: 48rpx;
-  background: $primary-color;
+  background: linear-gradient(135deg, #1a6dfa, #4d8ffc);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  box-shadow: $shadow-base;
-  margin-top: 16rpx;
+  box-shadow: 0 8rpx 24rpx rgba(26, 109, 250, 0.3);
+
+  &:active { opacity: 0.85; }
 }
 
-.save-btn::after {
-  border: none;
+.save-btn-disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .save-btn-text {
-  font-size: $font-size-lg;
-  font-weight: bold;
+  font-size: 32rpx;
+  font-weight: 700;
   color: $white;
 }
 

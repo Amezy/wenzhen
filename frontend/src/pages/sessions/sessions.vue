@@ -6,14 +6,18 @@ import MessageBubble from '../../components/MessageBubble.vue'
 import StreamingText from '../../components/StreamingText.vue'
 import LoadingDots from '../../components/LoadingDots.vue'
 import InputBar from '../../components/InputBar.vue'
+import SvgIcon from '../../components/SvgIcon.vue'
 import { useChatStore } from '../../stores/chat'
 import { useSessionStore } from '../../stores/session'
 import { useUserStore } from '../../stores/user'
 import { formatMessageTime } from '../../utils/format'
+import { getSuggestedQuestions, type SuggestedQuestion } from '../../api/suggested-question'
 
 const chatStore = useChatStore()
 const sessionStore = useSessionStore()
 const userStore = useUserStore()
+
+const suggestedQuestions = ref<SuggestedQuestion[]>([])
 
 const currentSessionId = ref('')
 const scrollToId = ref('msg-bottom-a')
@@ -36,7 +40,16 @@ onShow(async () => {
   // Always start fresh - don't load previous session
   chatStore.clearMessages()
   currentSessionId.value = ''
+  fetchSuggestedQuestions()
 })
+
+async function fetchSuggestedQuestions() {
+  try {
+    suggestedQuestions.value = await getSuggestedQuestions(3)
+  } catch {
+    // Optional feature, fail silently
+  }
+}
 
 onHide(() => {
   // Preserve state when hiding
@@ -109,13 +122,15 @@ function handleHealthProfile() {
   uni.navigateTo({ url: '/pages/health-profile/index' })
 }
 
+const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
+
 function getMessageTime(msg: any) {
   return formatMessageTime(msg.created_at)
 }
 </script>
 
 <template>
-  <view class="page">
+  <view class="page" :class="{ 'care-mode': userStore.careMode }">
     <!-- Main chat scroll area -->
     <scroll-view
       class="chat-scroll"
@@ -136,7 +151,7 @@ function getMessageTime(msg: any) {
       <view class="feature-cards">
         <view class="feature-card card-consult" @tap="handleNewSession">
           <view class="card-icon icon-blue">
-            <text class="icon-text">+</text>
+            <SvgIcon name="sparkles" :size="careIcon(22)" color="#fff" />
           </view>
           <text class="card-title">AI诊室</text>
           <text class="card-desc">这个症状严重吗？为什么？</text>
@@ -144,7 +159,7 @@ function getMessageTime(msg: any) {
 
         <view class="feature-card card-report" @tap="handleViewReport">
           <view class="card-icon icon-orange">
-            <text class="icon-text">R</text>
+            <SvgIcon name="file-scan" :size="careIcon(22)" color="#fff" />
           </view>
           <text class="card-title">看报告</text>
           <text class="card-desc">体检报告有异常项？</text>
@@ -152,10 +167,26 @@ function getMessageTime(msg: any) {
 
         <view class="feature-card card-profile" @tap="handleHealthProfile">
           <view class="card-icon icon-green">
-            <text class="icon-text">H</text>
+            <SvgIcon name="clipboard-list" :size="careIcon(22)" color="#fff" />
           </view>
           <text class="card-title">健康档案</text>
           <text class="card-desc">完善档案，获取精准回复</text>
+        </view>
+      </view>
+
+      <!-- Suggested questions -->
+      <view v-if="suggestedQuestions.length > 0 && !hasMessages" class="suggest-section">
+        <view
+          v-for="q in suggestedQuestions"
+          :key="q.id"
+          class="suggest-card"
+          @tap="handleSend(q.content)"
+        >
+          <view class="suggest-icon">
+            <text class="suggest-hash">#</text>
+          </view>
+          <text class="suggest-text">{{ q.content }}</text>
+          <text class="suggest-arrow">&#10132;</text>
         </view>
       </view>
 
@@ -177,6 +208,7 @@ function getMessageTime(msg: any) {
             :role="msg.role as 'user' | 'assistant'"
             :content="msg.content"
             :time="getMessageTime(msg)"
+            :user-avatar="userStore.userInfo?.avatar_url"
           />
         </template>
       </view>
@@ -192,15 +224,15 @@ function getMessageTime(msg: any) {
       <scroll-view class="quick-actions" scroll-x :show-scrollbar="false">
         <view class="action-tags">
           <view class="action-tag" @tap="handleNewSession">
-            <text class="tag-icon">+</text>
+            <SvgIcon name="sparkles" :size="careIcon(14)" color="#1a6dfa" />
             <text class="tag-text">AI诊室</text>
           </view>
           <view class="action-tag" @tap="handleViewReport">
-            <text class="tag-icon">R</text>
+            <SvgIcon name="file-scan" :size="careIcon(14)" color="#f57c00" />
             <text class="tag-text">看报告</text>
           </view>
           <view class="action-tag" @tap="handleMedicineQuery">
-            <text class="tag-icon">Rx</text>
+            <SvgIcon name="pill" :size="careIcon(14)" color="#43a047" />
             <text class="tag-text">查用药</text>
           </view>
         </view>
@@ -221,9 +253,10 @@ function getMessageTime(msg: any) {
 </template>
 
 <style scoped lang="scss">
-@import '../../uni.scss';
+@use '../../styles/care-mode' as care;
 
 .page {
+  @include care.mode;
   height: 100vh;
   display: flex;
   flex-direction: column;
@@ -308,12 +341,6 @@ function getMessageTime(msg: any) {
   margin-bottom: 16rpx;
 }
 
-.icon-text {
-  font-size: 28rpx;
-  font-weight: bold;
-  color: $white;
-}
-
 .icon-blue {
   background: linear-gradient(135deg, #4facfe 0%, #1989fa 100%);
 }
@@ -338,6 +365,60 @@ function getMessageTime(msg: any) {
   font-size: $font-size-xs;
   color: $text-secondary;
   line-height: 1.4;
+}
+
+/* Suggested questions */
+.suggest-section {
+  padding: 16rpx 24rpx 8rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.suggest-card {
+  display: flex;
+  align-items: center;
+  background: $white;
+  border-radius: $radius-lg;
+  padding: 28rpx 32rpx;
+  box-shadow: $shadow-sm;
+
+  &:active {
+    background: #f8f9fa;
+  }
+}
+
+.suggest-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4a6cf7 0%, #6366f1 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 24rpx;
+}
+
+.suggest-hash {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: $white;
+}
+
+.suggest-text {
+  flex: 1;
+  font-size: $font-size-base;
+  color: #1e293b;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.suggest-arrow {
+  font-size: 28rpx;
+  color: #cbd5e1;
+  margin-left: 16rpx;
+  flex-shrink: 0;
 }
 
 /* Loading */
@@ -393,12 +474,6 @@ function getMessageTime(msg: any) {
     background: #e8f3ff;
     border-color: $primary-color;
   }
-}
-
-.tag-icon {
-  font-size: 24rpx;
-  font-weight: bold;
-  color: $primary-color;
 }
 
 .tag-text {

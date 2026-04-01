@@ -136,38 +136,52 @@ function handleDeleteAdmin(admin: any) {
     <!-- Add admin modal -->
     <view v-if="showAddModal" class="modal-mask" @tap.self="showAddModal = false">
       <view class="modal-card">
-        <text class="modal-title">添加管理员</text>
-        <input
-          class="modal-input"
-          v-model="newUsername"
-          placeholder="用户名（登录账号）"
-          placeholder-class="input-placeholder"
-        />
-        <input
-          class="modal-input"
-          v-model="newPassword"
-          password
-          placeholder="登录密码"
-          placeholder-class="input-placeholder"
-        />
-        <input
-          class="modal-input"
-          v-model="newNickname"
-          placeholder="昵称（可选）"
-          placeholder-class="input-placeholder"
-        />
-        <view class="modal-actions">
+        <view class="modal-header">
+          <text class="modal-title">添加管理员</text>
+          <view class="modal-close" @tap="showAddModal = false">
+            <text class="modal-close-icon">&times;</text>
+          </view>
+        </view>
+        <view class="modal-body">
+          <view class="form-group">
+            <text class="form-label">用户名 *</text>
+            <input
+              class="form-input"
+              v-model="newUsername"
+              placeholder="请输入登录账号"
+              placeholder-class="input-placeholder"
+            />
+          </view>
+          <view class="form-group">
+            <text class="form-label">登录密码 *</text>
+            <input
+              class="form-input"
+              v-model="newPassword"
+              password
+              placeholder="请输入登录密码"
+              placeholder-class="input-placeholder"
+            />
+          </view>
+          <view class="form-group">
+            <text class="form-label">昵称（可选）</text>
+            <input
+              class="form-input"
+              v-model="newNickname"
+              placeholder="请输入显示昵称"
+              placeholder-class="input-placeholder"
+            />
+          </view>
+        </view>
+        <view class="modal-footer">
           <view class="modal-cancel" @tap="showAddModal = false">
             <text class="modal-cancel-text">取消</text>
           </view>
-          <button
-            class="modal-confirm"
-            :loading="submitting"
-            :disabled="submitting"
+          <view
+            :class="['modal-confirm', submitting ? 'modal-confirm-disabled' : '']"
             @tap="handleCreateAdmin"
           >
             <text class="modal-confirm-text">{{ submitting ? '添加中...' : '确认添加' }}</text>
-          </button>
+          </view>
         </view>
       </view>
     </view>
@@ -177,7 +191,6 @@ function handleDeleteAdmin(admin: any) {
 </template>
 
 <style scoped lang="scss">
-@import '../../../uni.scss';
 
 .page {
   min-height: 100%;
@@ -317,83 +330,155 @@ function handleDeleteAdmin(admin: any) {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 999;
+  backdrop-filter: blur(4px);
 }
 
 .modal-card {
-  width: 600rpx;
+  width: 480px;
   background: $white;
-  border-radius: 24rpx;
-  padding: 40rpx;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid $border-color;
+  flex-shrink: 0;
 }
 
 .modal-title {
-  font-size: 32rpx;
-  font-weight: bold;
+  font-size: 17px;
+  font-weight: 700;
   color: $text-primary;
-  text-align: center;
-  margin-bottom: 32rpx;
 }
 
-.modal-input {
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover {
+    background: $bg-color;
+  }
+}
+
+.modal-close-icon {
+  font-size: 20px;
+  color: #999;
+  line-height: 1;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-secondary;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.form-input {
   width: 100%;
-  height: 80rpx;
-  background: $bg-color;
-  border-radius: $radius-base;
-  padding: 0 24rpx;
-  font-size: $font-size-base;
+  height: 42px;
+  background: #f8fafc;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  padding: 0 14px;
+  font-size: 14px;
   color: $text-primary;
   box-sizing: border-box;
-  margin-bottom: 20rpx;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: $primary-color;
+    background: $white;
+  }
 }
 
 .input-placeholder {
   color: $text-placeholder;
 }
 
-.modal-actions {
+.modal-footer {
   display: flex;
-  gap: 20rpx;
-  margin-top: 16rpx;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid $border-color;
+  flex-shrink: 0;
 }
 
 .modal-cancel {
   flex: 1;
-  height: 80rpx;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 40rpx;
+  border-radius: 10px;
   background: $bg-color;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #e8eaed;
+  }
 }
 
 .modal-cancel-text {
-  font-size: $font-size-base;
+  font-size: 14px;
   color: $text-secondary;
+  font-weight: 500;
 }
 
 .modal-confirm {
-  flex: 1;
-  height: 80rpx;
+  flex: 1.5;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 40rpx;
+  border-radius: 10px;
   background: $primary-color;
-  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover {
+    opacity: 0.9;
+  }
 }
 
-.modal-confirm::after {
-  border: none;
+.modal-confirm-disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .modal-confirm-text {
-  font-size: $font-size-base;
+  font-size: 14px;
   color: $white;
-  font-weight: 500;
+  font-weight: 600;
 }
 </style>
