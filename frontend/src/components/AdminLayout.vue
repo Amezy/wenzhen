@@ -11,6 +11,7 @@ const userStore = useUserStore()
 
 const navItems = computed(() => {
   const items = [
+    { key: 'dashboard', label: '数据概览' },
     { key: 'patients', label: '患者管理' },
     { key: 'doctors', label: '医生管理' },
     { key: 'articles', label: '文章管理' },
@@ -18,17 +19,20 @@ const navItems = computed(() => {
     { key: 'feedback', label: '问题反馈' },
   ]
   if (userStore.isSuperAdmin) {
+    items.push({ key: 'llm-config', label: '模型配置' })
     items.push({ key: 'admins', label: '管理员管理' })
   }
   return items
 })
 
 const urlMap: Record<string, string> = {
+  dashboard: '/pages/admin/dashboard/dashboard',
   patients: '/pages/admin/patients/patients',
   doctors: '/pages/admin/doctors/doctors',
   articles: '/pages/admin/articles/articles',
   questions: '/pages/admin/questions/questions',
   feedback: '/pages/admin/feedback/feedback',
+  'llm-config': '/pages/admin/llm-config/llm-config',
   admins: '/pages/admin/admins/admins',
 }
 
@@ -55,7 +59,7 @@ function handleLogout() {
     <!-- Sidebar -->
     <view class="sidebar">
       <view class="sidebar-logo">
-        <text class="sidebar-logo-text">智慢康管理端</text>
+        <text class="sidebar-logo-text">智益康管理端</text>
       </view>
 
       <view class="sidebar-nav">

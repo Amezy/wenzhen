@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.suggested_question import SuggestedQuestion
 from app.schemas.suggested_question import SuggestedQuestionCreate, SuggestedQuestionUpdate
 from app.services.llm.qwen import get_llm_service
+from app.services.llm_usage_service import log_usage
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ async def _get_existing_contents(db: AsyncSession) -> set[str]:
 async def ai_generate_questions(db: AsyncSession, count: int = 5) -> list[SuggestedQuestion]:
     existing = await _get_existing_contents(db)
 
-    llm = get_llm_service()
+    llm, config_id = await get_llm_service(db)
     # Build existing list hint for the prompt
     existing_hint = ""
     if existing:
@@ -127,6 +128,10 @@ async def ai_generate_questions(db: AsyncSession, count: int = 5) -> list[Sugges
     full_response = ""
     async for chunk in llm.stream(messages):
         full_response += chunk
+
+    usage = llm.get_last_usage()
+    if usage:
+        await log_usage(db, config_id, None, None, llm.model, usage, "question_generation")
 
     try:
         start = full_response.find("[")

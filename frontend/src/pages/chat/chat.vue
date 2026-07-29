@@ -175,8 +175,8 @@ function getMessageTime(msg: any) {
       <!-- Empty state - no messages -->
       <view v-if="!chatStore.loading && chatStore.messages.length === 0" class="chat-empty">
         <image class="empty-logo" src="/static/logo.png" mode="aspectFit" />
-        <text class="empty-title">您好，我是智慢康问诊助手</text>
-        <text class="empty-subtitle">有什么慢性病康复问题可以帮您？</text>
+        <text class="empty-title">您好，我是智益康问诊助手</text>
+        <text class="empty-subtitle">有什么健康问题可以帮您？</text>
       </view>
 
       <!-- Messages -->

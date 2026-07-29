@@ -29,8 +29,8 @@ function handleLogout() {
 
 function handleAbout() {
   uni.showModal({
-    title: '关于智慢康',
-    content: `版本: v${APP_VERSION}\n\n智慢康是一款智能慢性病康复问诊小程序，为医生提供在线问诊和患者管理功能。`,
+    title: '关于智益康',
+    content: `版本: v${APP_VERSION}\n\n智益康是一款智能健康问诊小程序，为医生提供在线问诊和患者管理功能。`,
     showCancel: false,
     confirmText: '确定',
   })
@@ -79,7 +79,7 @@ function getAvatarUrl() {
             <view class="menu-icon-wrap menu-icon-blue">
               <SvgIcon name="info" :size="20" color="#2563eb" />
             </view>
-            <text class="menu-label">关于智慢康</text>
+            <text class="menu-label">关于智益康</text>
           </view>
           <view class="menu-right">
             <text class="menu-version">v{{ APP_VERSION }}</text>

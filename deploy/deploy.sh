@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# 智慢康 - 日常部署脚本
+# 智益康 - 日常部署脚本
 # 使用方式: bash deploy/deploy.sh [--create-doctor]
 #
 # 选项:
@@ -23,7 +23,7 @@ for arg in "$@"; do
     esac
 done
 
-echo "=== 智慢康 - 部署脚本 ==="
+echo "=== 智益康 - 部署脚本 ==="
 echo "时间: $(date)"
 
 # 1. 备份当前版本

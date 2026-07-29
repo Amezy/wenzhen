@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { ref, computed } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import CustomTabBar from '../../components/CustomTabBar.vue'
+import VoiceOverlay from '../../components/VoiceOverlay.vue'
 import { useUserStore } from '../../stores/user'
 import { useHealthProfileStore } from '../../stores/health-profile'
+import { useChatStore } from '../../stores/chat'
+import { useSessionStore } from '../../stores/session'
 import SvgIcon from '../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 const healthStore = useHealthProfileStore()
+const chatStore = useChatStore()
+const sessionStore = useSessionStore()
+const showVoiceMode = ref(false)
+const voiceSessionId = ref('')
 
 onShow(async () => {
   if (!userStore.isLoggedIn) {
@@ -65,6 +72,27 @@ function getUserName() {
   return userStore.userInfo?.nickname || '用户'
 }
 
+async function handleOpenVoice() {
+  // 创建语音会话
+  try {
+    const session = await sessionStore.createSession('语音咨询')
+    voiceSessionId.value = session.session_uid
+    chatStore.setSession(session.session_uid)
+    showVoiceMode.value = true
+  } catch {
+    uni.showToast({ title: '创建会话失败', icon: 'none' })
+  }
+}
+
+async function handleVoiceSend(content: string) {
+  if (!voiceSessionId.value || chatStore.isStreaming) return
+  try {
+    await chatStore.sendMessage(content)
+  } catch {
+    // 语音模式下静默处理
+  }
+}
+
 const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
 
 function parseDiseases(raw: string | null | undefined): string[] {
@@ -91,11 +119,11 @@ function parseDiseases(raw: string | null | undefined): string[] {
             </view>
           </view>
         </view>
-        <image class="header-mascot" src="/static/mascot.png" mode="aspectFit" />
+        <image v-if="!userStore.careMode" class="header-mascot" src="/static/mascot.png" mode="aspectFit" />
       </view>
 
-      <!-- Health overview card -->
-      <view class="health-card" @tap="navigateToHealthProfile">
+      <!-- Health overview card (关怀模式下隐藏) -->
+      <view v-if="!userStore.careMode" class="health-card" @tap="navigateToHealthProfile">
         <view class="health-card-header">
           <text class="health-card-title">我的健康档案</text>
           <SvgIcon name="chevron-right" :size="careIcon(18)" color="#999" />
@@ -141,7 +169,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
             <text class="action-desc">AI 智能咨询服务</text>
           </view>
           <view class="action-card action-secondary" @tap="navigateToHealthProfile">
-            <SvgIcon name="clipboard-list" :size="careIcon(24)" color="#1a6dfa" class="action-icon" />
+            <SvgIcon name="clipboard-list" :size="careIcon(24)" color="#fff" class="action-icon" />
             <text class="action-text">健康档案</text>
             <text class="action-desc">查看或更新档案</text>
           </view>
@@ -155,11 +183,25 @@ function parseDiseases(raw: string | null | undefined): string[] {
             <text class="action-text">健康科普</text>
             <text class="action-desc">健康知识与科普</text>
           </view>
+          <!-- #ifdef MP-WEIXIN -->
+          <view class="action-card action-voice" @tap="handleOpenVoice">
+            <SvgIcon name="mic" :size="careIcon(24)" color="#fff" class="action-icon" />
+            <text class="action-text">语音咨询</text>
+            <text class="action-desc">说出症状，语音问诊</text>
+          </view>
+          <!-- #endif -->
         </view>
       </view>
 
       <view class="bottom-space" />
     </scroll-view>
+
+    <!-- #ifdef MP-WEIXIN -->
+    <VoiceOverlay
+      v-model:visible="showVoiceMode"
+      @send="handleVoiceSend"
+    />
+    <!-- #endif -->
 
     <CustomTabBar active="home" />
   </view>
@@ -248,11 +290,6 @@ function parseDiseases(raw: string | null | undefined): string[] {
   color: $text-primary;
 }
 
-.health-card-arrow {
-  display: flex;
-  align-items: center;
-}
-
 .health-metrics {
   display: flex;
   gap: 32rpx;
@@ -321,6 +358,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 .quick-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
   gap: 20rpx;
 }
 
@@ -334,20 +372,23 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .action-primary {
-  background: linear-gradient(135deg, #1a6dfa 0%, #4facfe 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
 }
 
 .action-secondary {
-  background: $white;
-  border: 2rpx solid $border-color;
+  background: linear-gradient(135deg, #0891b2 0%, #67e8f9 100%);
 }
 
 .action-doctor {
-  background: linear-gradient(135deg, #43a047 0%, #81c784 100%);
+  background: linear-gradient(135deg, #059669 0%, #6ee7b7 100%);
 }
 
 .action-article {
-  background: linear-gradient(135deg, #f57c00 0%, #ffb74d 100%);
+  background: linear-gradient(135deg, #d97706 0%, #fcd34d 100%);
+}
+
+.action-voice {
+  background: linear-gradient(135deg, #7c3aed 0%, #c4b5fd 100%);
 }
 
 .action-icon {
@@ -358,42 +399,13 @@ function parseDiseases(raw: string | null | undefined): string[] {
 .action-text {
   font-size: $font-size-md;
   font-weight: bold;
-
-  .action-primary & {
-    color: $white;
-  }
-
-  .action-secondary & {
-    color: $text-primary;
-  }
-
-  .action-doctor & {
-    color: $white;
-  }
-
-  .action-article & {
-    color: $white;
-  }
+  color: $white;
 }
 
 .action-desc {
   font-size: $font-size-xs;
-
-  .action-primary & {
-    color: rgba(255, 255, 255, 0.8);
-  }
-
-  .action-secondary & {
-    color: $text-secondary;
-  }
-
-  .action-doctor & {
-    color: rgba(255, 255, 255, 0.85);
-  }
-
-  .action-article & {
-    color: rgba(255, 255, 255, 0.85);
-  }
+  color: rgba(255, 255, 255, 0.85);
+  flex: 1;
 }
 
 .bottom-space {

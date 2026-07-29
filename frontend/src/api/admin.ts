@@ -24,6 +24,13 @@ export function getAdminStats(): Promise<AdminStats> {
   })
 }
 
+export function getDashboardStats(): Promise<any> {
+  return request<any>({
+    url: '/api/admin/dashboard',
+    method: 'GET',
+  })
+}
+
 export function getPatients(page: number = 1, pageSize: number = 20, search?: string): Promise<PaginatedResponse<any>> {
   const data: any = { page, page_size: pageSize }
   if (search) data.search = search

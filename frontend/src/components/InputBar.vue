@@ -6,14 +6,17 @@ const props = withDefaults(defineProps<{
   disabled: boolean
   placeholder?: string
   showImage?: boolean
+  showVoice?: boolean
 }>(), {
   placeholder: '请输入您的问题...',
   showImage: false,
+  showVoice: false,
 })
 
 const emit = defineEmits<{
   send: [content: string]
   'send-image': [filePath: string]
+  'voice-mode': []
 }>()
 
 const inputValue = ref('')
@@ -49,6 +52,12 @@ function handleConfirm() {
 
 <template>
   <view class="input-bar">
+    <!-- 语音按钮（仅小程序端） -->
+    <!-- #ifdef MP-WEIXIN -->
+    <view v-if="showVoice" class="mic-btn" @tap="emit('voice-mode')">
+      <SvgIcon name="mic" :size="20" color="#1989fa" />
+    </view>
+    <!-- #endif -->
     <view class="input-container">
       <input
         class="input"
@@ -88,6 +97,21 @@ function handleConfirm() {
   background: $white;
   border-top: 2rpx solid $border-color;
   gap: 16rpx;
+}
+
+.mic-btn {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  background: #e8f3ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  &:active {
+    background: #d0e8ff;
+  }
 }
 
 .input-container {

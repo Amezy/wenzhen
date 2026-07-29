@@ -5,6 +5,8 @@ import MessageBubble from '../../components/MessageBubble.vue'
 import StreamingText from '../../components/StreamingText.vue'
 import LoadingDots from '../../components/LoadingDots.vue'
 import InputBar from '../../components/InputBar.vue'
+import VoiceOverlay from '../../components/VoiceOverlay.vue'
+import SvgIcon from '../../components/SvgIcon.vue'
 import { useChatStore } from '../../stores/chat'
 import { useSessionStore } from '../../stores/session'
 import { useUserStore } from '../../stores/user'
@@ -15,6 +17,7 @@ const sessionStore = useSessionStore()
 const userStore = useUserStore()
 
 const sessionId = ref('')
+const showVoiceMode = ref(false)
 const scrollToId = ref('msg-bottom-a')
 const scrollWithAnimation = ref(false)
 
@@ -170,6 +173,12 @@ function getMessageTime(msg: any) {
         </view>
         <text class="bottom-close" @tap="goBack">×</text>
       </view>
+      <!-- #ifdef MP-WEIXIN -->
+      <view class="voice-action" @tap="showVoiceMode = true">
+        <SvgIcon name="mic" :size="14" color="#8b5cf6" />
+        <text class="voice-action-text">语音咨询</text>
+      </view>
+      <!-- #endif -->
       <InputBar
         :disabled="chatStore.isStreaming"
         placeholder="请详细描述【本人】的症状～"
@@ -178,6 +187,14 @@ function getMessageTime(msg: any) {
         @send-image="handleSendImage"
       />
     </view>
+
+    <!-- 语音问诊浮层（仅小程序端） -->
+    <!-- #ifdef MP-WEIXIN -->
+    <VoiceOverlay
+      v-model:visible="showVoiceMode"
+      @send="handleSend"
+    />
+    <!-- #endif -->
   </view>
 </template>
 
@@ -403,6 +420,27 @@ function getMessageTime(msg: any) {
   font-weight: 300;
   line-height: 1;
   padding: 0 8rpx;
+}
+
+.voice-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 10rpx 24rpx;
+  background: $bg-color;
+  border-radius: 32rpx;
+  border: 2rpx solid $border-color;
+  margin-bottom: 8rpx;
+
+  &:active {
+    background: #f0eaff;
+    border-color: #8b5cf6;
+  }
+}
+
+.voice-action-text {
+  font-size: $font-size-sm;
+  color: $text-primary;
 }
 
 :deep(.input-bar) {

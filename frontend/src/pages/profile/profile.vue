@@ -103,8 +103,8 @@ function handleToggleCareMode() {
 
 function handleAbout() {
   uni.showModal({
-    title: '关于智慢康',
-    content: `版本: v${APP_VERSION}\n\n智慢康是一款智能慢性病康复问诊小程序，基于先进的AI技术，为用户提供专业的慢性病康复指导和健康咨询服务。`,
+    title: '关于智益康',
+    content: `版本: v${APP_VERSION}\n\n智益康是一款智能健康问诊小程序，基于先进的AI技术，为用户提供专业的健康指导和咨询服务。`,
     showCancel: false,
     confirmText: '确定',
   })
@@ -217,7 +217,7 @@ function handleLogout() {
             <view class="menu-icon-wrap menu-icon-blue">
               <SvgIcon name="info" :size="careIcon(20)" color="#2563eb" />
             </view>
-            <text class="menu-label">关于智慢康</text>
+            <text class="menu-label">关于智益康</text>
           </view>
           <view class="menu-right">
             <text class="menu-version">v{{ APP_VERSION }}</text>

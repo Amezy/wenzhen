@@ -6,5 +6,7 @@ from app.models.doctor_profile import DoctorProfile
 from app.models.article import Article, ArticleLike
 from app.models.suggested_question import SuggestedQuestion
 from app.models.feedback import Feedback
+from app.models.llm_config import LLMConfig
+from app.models.llm_usage_log import LLMUsageLog
 
-__all__ = ["User", "Session", "Message", "HealthProfile", "DoctorProfile", "Article", "ArticleLike", "SuggestedQuestion", "Feedback"]
+__all__ = ["User", "Session", "Message", "HealthProfile", "DoctorProfile", "Article", "ArticleLike", "SuggestedQuestion", "Feedback", "LLMConfig", "LLMUsageLog"]

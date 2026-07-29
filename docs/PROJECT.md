@@ -1,6 +1,6 @@
-# 智慢康 - 智能慢性病康复问诊平台
+# 智益康 - 智能健康问诊平台
 
-> 项目文档 v3.8.0 | 更新时间: 2026-04-01
+> 项目文档 v3.10.0 | 更新时间: 2026-04-02
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### 1.1 项目简介
 
-**智慢康** 是一款基于 AI 大模型的智能慢性病康复问诊平台。系统采用**三端架构**，同时服务于患者、医生和管理员：
+**智益康** 是一款基于 AI 大模型的智能健康问诊平台。系统采用**三端架构**，同时服务于患者、医生和管理员：
 
 - **患者端**（微信小程序）：微信登录 → 建立健康档案 → AI 智能问诊 / 医生问诊
 - **医生端**（微信小程序）：微信登录（需管理员授权）→ 查看/回复患者问诊
@@ -40,6 +40,7 @@
 | 问题反馈 | 患者 | 提交反馈（类型+详情+截图），查看反馈列表和管理员回复 |
 | 反馈管理 | 管理员 | 查看全部反馈、筛选、回复、更新状态、删除 |
 | 医生绑定 | 医生 | 微信登录后通过手机号+姓名双重验证绑定医生身份 |
+| 语音问诊 | 患者 | 微信同声传译插件 ASR + TTS，语音交互式 AI 问诊（仅小程序端） |
 | 关怀模式 | 患者 | 字体增大 30%、图标放大、间距增加，方便老年用户操作 |
 | Markdown 渲染 | 患者 | AI 回答支持 Markdown 格式化显示 |
 
@@ -120,7 +121,10 @@
 │  │  ├── health_profiles    健康档案表                        │  │
 │  │  ├── articles             科普文章表                        │  │
 │  │  ├── article_likes        文章点赞表                        │  │
-│  │  └── suggested_questions  推荐问题表                        │  │
+│  │  ├── suggested_questions  推荐问题表                        │  │
+│  │  ├── feedbacks            问题反馈表                        │  │
+│  │  ├── llm_configs          大模型配置表                      │  │
+│  │  └── llm_usage_logs       用量日志表                        │  │
 │  └────────────────────────────────────────────────────────┘  │
 └──────────────────────────────────────────────────────────────┘
           │
@@ -198,8 +202,10 @@ frontend/src/
 │   │       └── profile.vue    # 医生个人页
 │   │
 │   └── admin/                 # ── 管理端 ──
+│       ├── dashboard/
+│       │   └── dashboard.vue  # 数据概览大屏（指标卡片+用量+趋势图）
 │       ├── patients/
-│       │   └── patients.vue   # 患者管理（统计卡片+列表）
+│       │   └── patients.vue   # 患者管理（搜索+列表）
 │       ├── patient-detail/
 │       │   └── patient-detail.vue  # 患者详情
 │       ├── patient-sessions/
@@ -212,6 +218,8 @@ frontend/src/
 │       │   └── questions.vue  # 推荐问题管理（CRUD + AI 生成）
 │       ├── feedback/
 │       │   └── feedback.vue   # 反馈管理（列表+筛选+回复+状态切换）
+│       ├── llm-config/
+│       │   └── llm-config.vue # 大模型配置管理（超管专属）
 │       └── admins/
 │           └── admins.vue     # 管理员管理（超管专属）
 │
@@ -224,6 +232,7 @@ frontend/src/
 │   ├── StreamingText.vue      # 流式文本动画
 │   ├── LoadingDots.vue        # 加载动画
 │   ├── MarkdownRender.vue     # Markdown 渲染
+│   ├── VoiceOverlay.vue        # 语音问诊全屏浮层（ASR + TTS 队列播报，仅小程序端）
 │   ├── EmptyState.vue         # 空状态提示
 │   └── SvgIcon.vue            # 统一 SVG 图标组件（纯 SVG data URI，无依赖）
 │
@@ -259,6 +268,7 @@ frontend/src/
 │   ├── constants.ts           # 常量（API 地址、APP 名称、版本号）
 │   ├── storage.ts             # 本地存储封装
 │   ├── format.ts              # 日期/文本格式化
+│   ├── voice.ts               # 语音服务（ASR + TTS 队列 + 断句 + 状态机，仅小程序端）
 │   └── article-content.ts     # 文章内容解析（图文混排标记解析）
 │
 └── static/                    # ── 静态资源 ──
@@ -305,10 +315,12 @@ backend/
 │   │   ├── doctor_profile.py      # DoctorProfile（specialty, hospital, is_active...）
 │   │   ├── session.py             # Session（session_type: ai/doctor, doctor_id）
 │   │   ├── message.py             # Message（role: user/assistant/system）
-│   │   ├── health_profile.py     # HealthProfile（身高体重、慢性病、用药...）
+│   │   ├── health_profile.py     # HealthProfile（身高体重、疾病史、用药...）
 │   │   ├── article.py            # Article + ArticleLike（科普文章、点赞）
 │   │   ├── suggested_question.py # SuggestedQuestion（推荐问题）
-│   │   └── feedback.py           # Feedback（问题反馈）
+│   │   ├── feedback.py           # Feedback（问题反馈）
+│   │   ├── llm_config.py         # LLMConfig（大模型配置）
+│   │   └── llm_usage_log.py      # LLMUsageLog（用量日志）
 │   │
 │   ├── schemas/                   # Pydantic 数据校验
 │   │   ├── auth.py                # 认证请求/响应
@@ -319,7 +331,8 @@ backend/
 │   │   ├── health_profile.py     # 健康档案请求/响应
 │   │   ├── article.py            # 文章请求/响应
 │   │   ├── suggested_question.py # 推荐问题请求/响应
-│   │   └── feedback.py           # 反馈请求/响应
+│   │   ├── feedback.py           # 反馈请求/响应
+│   │   └── llm_config.py         # LLM 配置/用量请求/响应
 │   │
 │   ├── services/                  # 业务逻辑层
 │   │   ├── auth_service.py        # 微信登录 + 管理员登录 + 医生绑定 + JWT 签发
@@ -328,12 +341,14 @@ backend/
 │   │   ├── health_profile_service.py  # 健康档案 CRUD
 │   │   ├── consultation_service.py    # 患者问诊（创建会话、发送消息）
 │   │   ├── doctor_portal_service.py   # 医生端（问诊列表、回复）
-│   │   ├── admin_service.py       # 管理端（患者/医生/管理员/推荐问题管理）
+│   │   ├── admin_service.py       # 管理端（数据大屏/患者/医生/管理员管理）
 │   │   ├── doctor_service.py      # 医生信息查询
 │   │   ├── article_service.py     # 文章 CRUD、点赞、分类
 │   │   ├── wechat_service.py      # 微信 access_token 获取与缓存
 │   │   ├── suggested_question_service.py  # 推荐问题 CRUD + AI 生成
 │   │   ├── feedback_service.py    # 问题反馈 CRUD
+│   │   ├── llm_config_service.py  # LLM 模型配置 CRUD + 激活
+│   │   ├── llm_usage_service.py   # LLM 用量统计 + 日志查询
 │   │   └── llm/                   # LLM 大模型集成
 │   │       ├── base.py            # 抽象基类
 │   │       └── qwen.py            # 通义千问实现（DashScope API）
@@ -359,7 +374,8 @@ backend/
 │       ├── 012_doctor_birth_date_and_id_card.py        # doctor_profiles 增加 birth_date/id_card
 │       ├── 013_create_suggested_questions.py           # suggested_questions 表（推荐问题）
 │       ├── 014_add_doctor_profile_id_to_sessions.py    # sessions 增加 doctor_profile_id
-│       └── 015_create_feedbacks.py                     # feedbacks 表（问题反馈）
+│       ├── 015_create_feedbacks.py                     # feedbacks 表（问题反馈）
+│       └── 016_create_llm_tables.py                    # llm_configs + llm_usage_logs 表
 │
 ├── scripts/
 │   └── create_doctor.py           # 创建医生账号 CLI
@@ -533,7 +549,7 @@ backend/
 | bmi | FLOAT | NULLABLE | BMI（后端自动计算） |
 | blood_type | VARCHAR(8) | NULLABLE | 血型 |
 | gender | VARCHAR(8) | NULLABLE | 性别 |
-| chronic_diseases | TEXT | NULLABLE | 慢性病列表（JSON 数组字符串） |
+| chronic_diseases | TEXT | NULLABLE | 疾病列表（JSON 数组字符串） |
 | allergies | TEXT | NULLABLE | 过敏史 |
 | current_medications | TEXT | NULLABLE | 当前用药 |
 | medical_history | TEXT | NULLABLE | 就医历史 |
@@ -547,7 +563,7 @@ backend/
 | created_at | DATETIME | | 创建时间 |
 | updated_at | DATETIME | | 更新时间 |
 
-> **`chronic_diseases` 存储格式**：JSON 数组字符串，如 `'["高血压","糖尿病","冠心病"]'`。前端负责序列化/反序列化。
+> **`chronic_diseases` 存储格式**：JSON 数组字符串，如 `'["高血压","糖尿病","冠心病"]'`。前端负责序列化/反序列化。字段名保持不变以兼容现有数据库结构。
 
 #### articles 表
 
@@ -557,7 +573,7 @@ backend/
 | title | VARCHAR(256) | NOT NULL | 文章标题 |
 | content | TEXT | NOT NULL | 正文（支持 `![image](url)` 图文混排标记） |
 | summary | VARCHAR(512) | NULLABLE | 摘要 |
-| category | VARCHAR(64) | DEFAULT '其他' | 分类（慢病知识/康复指南/饮食营养/运动健康/心理健康/用药指南/其他） |
+| category | VARCHAR(64) | DEFAULT '其他' | 分类（健康知识/养生保健/饮食营养/运动健康/心理健康/用药指南/其他） |
 | cover_image_url | VARCHAR(512) | NULLABLE | 封面图 URL |
 | author_id | BIGINT | FK → users.id | 作者（医生） |
 | status | VARCHAR(16) | DEFAULT 'draft' | 状态：draft/pending/published/rejected |
@@ -1015,26 +1031,32 @@ data: {"content": "", "done": true, "message_id": "uuid-zzz"}
 ### 6.3 管理端导航
 
 ```
-登录页 ──用户名密码──▶ 患者管理
+登录页 ──用户名密码──▶ 数据概览
                         │
                         │  ┌──────────────────────────────────────────┐
                         │  │  AdminLayout                             │
                         │  │  ┌─────────┐  ┌─────────────────────┐   │
                         │  │  │ Sidebar  │  │  Header + Content   │   │
                         │  │  │          │  │                     │   │
-                        │  │  │ 患者管理  │  │  (各功能页面)        │   │
+                        │  │  │ 数据概览  │  │  (各功能页面)        │   │
+                        │  │  │ 患者管理  │  │                     │   │
                         │  │  │ 医生管理  │  │                     │   │
                         │  │  │ 文章管理  │  │                     │   │
                         │  │  │ 推荐问题  │  │                     │   │
                         │  │  │ 问题反馈  │  │                     │   │
+                        │  │  │ 模型配置* │  │                     │   │
                         │  │  │ 管理员*  │  │                     │   │
-                        │  │  │          │  │                     │   │
                         │  │  │ 退出登录  │  │                     │   │
                         │  │  └─────────┘  └─────────────────────┘   │
                         │  └──────────────────────────────────────────┘
                         │
+                        ├── 数据概览 (/pages/admin/dashboard/dashboard)
+                        │   ├── 核心指标卡片（患者/医生/文章/会话/消息/待处理反馈）
+                        │   ├── 问答用量（今日/本月/本年，按功能类型分组）
+                        │   ├── 近 30 天问答趋势（CSS 柱状图）
+                        │   └── 近 7 天新增患者（柱状图）
+                        │
                         ├── 患者管理 (/pages/admin/patients/patients)
-                        │   ├── 统计卡片（患者数 + 医生数）
                         │   ├── 搜索 + 患者列表
                         │   └── 点击 → 患者详情 (/pages/admin/patient-detail/patient-detail)
                         │
@@ -1065,12 +1087,19 @@ data: {"content": "", "done": true, "message_id": "uuid-zzz"}
                         │   ├── 详情弹窗（图片预览、状态切换、管理员回复）
                         │   └── 删除反馈
                         │
+                        ├── 模型配置 (/pages/admin/llm-config/llm-config) ★超管专属
+                        │   ├── LLM 模型列表（provider/model/API Key）
+                        │   ├── 添加/编辑/删除模型配置
+                        │   ├── 连接测试
+                        │   ├── 激活/切换模型
+                        │   └── 用量统计 + 调用日志
+                        │
                         └── 管理员管理 (/pages/admin/admins/admins) ★超管专属
                             ├── 管理员列表
                             ├── 添加管理员
                             └── 删除管理员
 
-  * "管理员管理"仅超级管理员可见
+  * "模型配置"和"管理员管理"仅超级管理员可见
 ```
 
 ### 6.4 自定义导航说明
@@ -1207,34 +1236,50 @@ npm run build:mp-weixin    # 构建微信小程序
 ```nginx
 server {
     listen 8080;
-    server_name _;
+    server_name _;  # 体验版用IP访问，不需要域名
 
+    # 前端 H5 静态文件
+    root /opt/app/wenzheng-app/frontend/dist/build/h5;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # 通用 API 反向代理
     location /api/ {
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 300s;
+        proxy_connect_timeout 75s;
     }
 
-    # SSE 流式接口特殊配置
+    # SSE 流式接口 - 关键: 禁用缓冲以支持实时流式输出
     location /api/chat/ {
         proxy_pass http://127.0.0.1:8000;
         proxy_set_header Host $host;
-        proxy_set_header Connection '';
-        proxy_http_version 1.1;
-        chunked_transfer_encoding on;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_buffering off;
         proxy_cache off;
+        proxy_set_header Connection '';
+        proxy_http_version 1.1;
+        chunked_transfer_encoding off;
         gzip off;
         proxy_read_timeout 600s;
-        proxy_send_timeout 600s;
     }
 
-    # 静态文件（医生头像等）
+    # 上传文件静态服务 - nginx 直接提供，不经过后端
     location /uploads/ {
-        proxy_pass http://127.0.0.1:8000;
+        alias /opt/app/wenzheng-app/uploads/;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
     }
 
+    # 健康检查接口
     location /health {
         proxy_pass http://127.0.0.1:8000/api/health;
     }
@@ -1338,9 +1383,9 @@ npm run dev:mp-weixin        # 微信小程序编译
 ## 十、AI 系统提示词
 
 ```
-你是智慢康的智能问诊助手，专注于慢性病康复领域。
-你可以解答关于高血压、糖尿病、心脑血管疾病、慢性呼吸系统疾病等慢性病的
-康复指导、用药咨询、饮食建议、运动方案等问题。
+你是智益康的智能问诊助手，专注于健康问诊领域。
+你可以解答关于高血压、糖尿病、心脑血管疾病、呼吸系统疾病等各类健康问题的
+用药咨询、饮食建议、运动方案、养生保健等问题。
 请用专业、准确、通俗易懂的语言回答用户的问题。
 重要提示：你的回答仅供参考，不能替代专业医生的诊断和治疗建议，如有严重症状请及时就医。
 ```
@@ -1418,14 +1463,43 @@ bash /opt/app/wenzheng-app/deploy/deploy.sh
 | 013 | 013_create_suggested_questions.py | suggested_questions 表（推荐问题） |
 | 014 | 014_add_doctor_profile_id_to_sessions.py | sessions 增加 doctor_profile_id |
 | 015 | 015_create_feedbacks.py | feedbacks 表（问题反馈） |
+| 016 | 016_create_llm_tables.py | llm_configs + llm_usage_logs 表（大模型配置与用量日志） |
 
 ---
 
 ## 十四、版本历史
 
+### v3.10.0 (2026-04-02)
+
+**管理端数据大屏 + 数据清理：**
+
+- 新增管理端「数据概览」页面（`pages/admin/dashboard/dashboard.vue`）
+  - 核心指标卡片（6 项）：患者/医生/文章/会话/消息/待处理反馈
+  - 问答用量卡片（3 列）：今日/本月/本年，按功能类型（AI对话/报告分析/问题生成）分组
+  - 近 30 天问答趋势（纯 CSS 柱状图）
+  - 近 7 天新增患者（柱状图）
+- 新增 `GET /api/admin/dashboard` 端点（`require_admin`，所有管理员可见）
+- AdminLayout 侧栏首项改为「数据概览」，所有管理员可见
+- 患者管理页移除顶部统计卡片（患者数+医生数），统一由数据概览展示
+- 修复医生绑定时错误将医生手机号写入 users.phone 的问题
+- 清理线上数据库中患者 phone 脏数据
+
+### v3.9.0 (2026-04-01)
+
+**语音问诊 + 大模型配置管理：**
+
+- 微信同声传译插件 (WechatSI v0.0.7) ASR + TTS 语音交互
+- `utils/voice.ts`: 状态机 (idle→listening→thinking→speaking)、断句队列、3 秒静默检测
+- `VoiceOverlay.vue`: 全屏语音交互浮层（对话气泡+状态动画+打断/静音）
+- 入口：首页语音咨询卡片 + AI 助理/AI 诊室 action tag（仅 MP-WEIXIN）
+- `stores/chat.ts`: 新增 `onStreamChunk` 回调 + `abortStreaming()`
+- SvgIcon 新增：mic, keyboard, phone-off, volume-2, volume-x
+- 新增 llm_configs + llm_usage_logs 表（迁移 016）
+- 管理端新增「模型配置」页面（超管专属）：LLM 模型 CRUD、连接测试、激活切换、用量统计
+
 ### v3.8.0 (2026-04-01)
 
-**关怀模式增强（当前版本）：**
+**关怀模式增强：**
 
 - 修复关怀模式效果不明显问题（原字体增幅仅 7%，用户几乎无感知）
 - 字体增幅提升至 ~30%：xs 22→30, sm 24→32, base 28→38, md 30→40, xl 36→48 (rpx)
@@ -1488,7 +1562,7 @@ bash /opt/app/wenzheng-app/deploy/deploy.sh
 *科普文章系统*
 - 新增 articles 表和 article_likes 表（迁移 007-008）
 - 文章完整生命周期：草稿 → 待审核 → 发布/驳回
-- 7 个分类：慢病知识、康复指南、饮食营养、运动健康、心理健康、用药指南、其他
+- 7 个分类：健康知识、养生保健、饮食营养、运动健康、心理健康、用药指南、其他
 - 患者端文章列表（分类筛选、搜索、封面图）+ 文章详情（图文混排、点赞、大图预览）
 - 医生端文章编辑（创建/编辑/封面上传/提交审核）
 - 管理端文章管理（全状态列表、创建/编辑/审核发布/驳回/删除）
@@ -1647,11 +1721,12 @@ bash /opt/app/wenzheng-app/deploy/deploy.sh
 1. **域名 + HTTPS**：微信小程序正式发布要求 HTTPS
 2. **CORS 限制**：生产环境限制 `allow_origins`
 3. **限流防刷**：聊天接口增加频率限制
-4. **知识库 RAG**：接入检索增强，提供更精准的慢病康复信息
+4. **知识库 RAG**：接入检索增强，提供更精准的健康问诊信息
 5. **消息推送**：微信模板消息通知患者（医生回复时）
-6. **医生端增强**：~~医生个人资料编辑~~（已完成）、~~问诊统计仪表盘~~（已完成）、~~科普文章撰写~~（已完成）、医生自助修改昵称/头像
-7. **健康档案增强**：支持上传检查报告图片/PDF
-11. **文章增强**：评论功能、收藏功能、医生端文章数据统计
-8. **多模型支持**：LLM 基类已设计好扩展点
-9. **监控告警**：Prometheus + Grafana 监控
-10. **消息实时推送**：WebSocket 替代轮询获取新消息
+6. **患者端增强**：文章收藏、健康打卡（血压/血糖/体重趋势）、用药提醒、消息通知中心
+7. **医生端增强**：快捷回复模板、我的患者列表、个人资料自助编辑、文章数据统计
+8. **管理端增强**：系统公告、操作日志审计、数据导出 CSV
+9. **健康档案增强**：支持上传检查报告图片/PDF
+10. **文章增强**：评论功能、收藏功能、医生端文章数据统计
+11. **监控告警**：Prometheus + Grafana 监控
+12. **消息实时推送**：WebSocket 替代轮询获取新消息

@@ -104,7 +104,7 @@ async function doUpload(filePath: string) {
 
       <!-- Info card -->
       <view class="info-card">
-        <text class="info-title">报告看不懂？上传智慢康，享专业解读！</text>
+        <text class="info-title">报告看不懂？上传智益康，享专业解读！</text>
         <view class="info-body">
           <view class="report-example">
             <view class="report-tag">

@@ -99,8 +99,8 @@ async function handleDeleteSession(sessionUid: string) {
       <view v-else-if="!sessionStore.loading && sessionStore.sessions.length === 0" class="welcome-wrap">
         <view class="welcome-content">
           <image class="welcome-logo" src="/static/logo.png" mode="aspectFit" />
-          <text class="welcome-title">欢迎使用智慢康</text>
-          <text class="welcome-subtitle">您的专属慢性病康复问诊助手</text>
+          <text class="welcome-title">欢迎使用智益康</text>
+          <text class="welcome-subtitle">您的专属智能健康问诊助手</text>
 
           <view class="welcome-tips">
             <view class="tip-item">
@@ -109,7 +109,7 @@ async function handleDeleteSession(sessionUid: string) {
               </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">用药咨询</text>
-                <text class="tip-desc">慢性病药物搭配与注意事项</text>
+                <text class="tip-desc">日常用药搭配与注意事项</text>
               </view>
             </view>
             <view class="tip-item">
@@ -127,7 +127,7 @@ async function handleDeleteSession(sessionUid: string) {
               </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">运动方案</text>
-                <text class="tip-desc">适合慢性病患者的康复运动</text>
+                <text class="tip-desc">科学健身与日常锻炼指导</text>
               </view>
             </view>
             <view class="tip-item">
@@ -135,7 +135,7 @@ async function handleDeleteSession(sessionUid: string) {
                 <SvgIcon name="heart-pulse" :size="22" color="#e53935"  />
               </view>
               <view class="tip-text-wrap">
-                <text class="tip-title">康复指导</text>
+                <text class="tip-title">健康指导</text>
                 <text class="tip-desc">高血压、糖尿病等日常管理</text>
               </view>
             </view>
@@ -158,8 +158,8 @@ async function handleDeleteSession(sessionUid: string) {
         <view class="list-header">
           <image class="list-header-logo" src="/static/logo.png" mode="aspectFit" />
           <view class="list-header-text">
-            <text class="list-header-title">智慢康问诊助手</text>
-            <text class="list-header-desc">您的慢性病康复顾问，随时为您解答</text>
+            <text class="list-header-title">智益康问诊助手</text>
+            <text class="list-header-desc">您的智能健康顾问，随时为您解答</text>
           </view>
         </view>
 

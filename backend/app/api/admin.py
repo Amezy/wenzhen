@@ -31,7 +31,19 @@ from app.schemas.suggested_question import (
     SuggestedQuestionResponse,
     SuggestedQuestionUpdate,
 )
+from app.schemas.llm_config import (
+    LLMConfigCreate,
+    LLMConfigListResponse,
+    LLMConfigResponse,
+    LLMConfigTestRequest,
+    LLMConfigTestResponse,
+    LLMConfigUpdate,
+    LLMUsageLogListResponse,
+    LLMUsageLogResponse,
+    LLMUsageStatsResponse,
+)
 from app.services import admin_service, article_service, feedback_service, suggested_question_service
+from app.services import llm_config_service, llm_usage_service
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -46,6 +58,17 @@ class PatientListResponse(BaseModel):
 class StatsResponse(BaseModel):
     patient_count: int
     doctor_count: int
+
+
+# ── Dashboard ──
+
+
+@router.get("/dashboard")
+async def get_dashboard(
+    _admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    return await admin_service.get_dashboard_stats(db)
 
 
 # ── Existing endpoints (migrated from doctor.py) ──
@@ -564,3 +587,116 @@ async def delete_feedback(
 ):
     await feedback_service.delete_feedback(db, feedback_id)
     return {"message": "反馈已删除"}
+
+
+# ── LLM Config management (super admin only) ──
+
+
+@router.get("/llm-configs", response_model=LLMConfigListResponse)
+async def list_llm_configs(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await llm_config_service.get_configs(db, page, page_size)
+    return LLMConfigListResponse(
+        total=total, page=page, page_size=page_size,
+        items=[LLMConfigResponse(**item) for item in items],
+    )
+
+
+@router.post("/llm-configs", response_model=LLMConfigResponse)
+async def create_llm_config(
+    body: LLMConfigCreate,
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await llm_config_service.create_config(db, body)
+    return LLMConfigResponse(**result)
+
+
+@router.put("/llm-configs/{config_id}", response_model=LLMConfigResponse)
+async def update_llm_config(
+    config_id: int,
+    body: LLMConfigUpdate,
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await llm_config_service.update_config(db, config_id, body)
+    return LLMConfigResponse(**result)
+
+
+@router.delete("/llm-configs/{config_id}")
+async def delete_llm_config(
+    config_id: int,
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    await llm_config_service.delete_config(db, config_id)
+    return {"message": "配置已删除"}
+
+
+@router.post("/llm-configs/{config_id}/activate", response_model=LLMConfigResponse)
+async def activate_llm_config(
+    config_id: int,
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await llm_config_service.activate_config(db, config_id)
+    return LLMConfigResponse(**result)
+
+
+@router.post("/llm-configs/test", response_model=LLMConfigTestResponse)
+async def test_llm_config(
+    body: LLMConfigTestRequest,
+    _super: User = Depends(require_super_admin),
+):
+    """Test an LLM config by sending a simple message."""
+    from app.services.llm.qwen import QwenService
+
+    service = QwenService(
+        api_base=body.api_base,
+        api_key=body.api_key,
+        model=body.model,
+    )
+    try:
+        response_text = ""
+        async for chunk in service.stream([{"role": "user", "content": "你好，请回复'连接成功'"}]):
+            response_text += chunk
+            if len(response_text) > 50:
+                break
+        return LLMConfigTestResponse(success=True, message=f"连接成功: {response_text[:50]}")
+    except Exception as e:
+        return LLMConfigTestResponse(success=False, message=f"连接失败: {str(e)}")
+
+
+# ── LLM Usage monitoring (super admin only) ──
+
+
+@router.get("/llm-usage/stats", response_model=LLMUsageStatsResponse)
+async def get_llm_usage_stats(
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    stats = await llm_usage_service.get_usage_stats(db)
+    return LLMUsageStatsResponse(**stats)
+
+
+@router.get("/llm-usage/logs", response_model=LLMUsageLogListResponse)
+async def list_llm_usage_logs(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    model_name: str | None = Query(None),
+    date_from: str | None = Query(None),
+    date_to: str | None = Query(None),
+    _super: User = Depends(require_super_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await llm_usage_service.get_usage_logs(
+        db, page, page_size, model_name, date_from, date_to,
+    )
+    return LLMUsageLogListResponse(
+        total=total, page=page, page_size=page_size,
+        items=[LLMUsageLogResponse.model_validate(log) for log in items],
+    )

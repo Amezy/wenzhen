@@ -13,7 +13,7 @@ from app.core.exceptions import register_exception_handlers
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="智慢康问诊助手", version="1.0.0")
+app = FastAPI(title="智益康问诊助手", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

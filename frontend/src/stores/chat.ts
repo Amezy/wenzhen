@@ -11,6 +11,8 @@ export const useChatStore = defineStore('chat', () => {
   const isStreaming = ref(false)
   const streamingContent = ref('')
   const loading = ref(false)
+  const currentTask = ref<any>(null)
+  const onStreamChunk = ref<((chunk: string) => void) | null>(null)
 
   function setSession(sessionId: string) {
     currentSessionId.value = sessionId
@@ -112,7 +114,7 @@ export const useChatStore = defineStore('chat', () => {
     streamingContent.value = ''
 
     return new Promise((resolve, reject) => {
-      apiSendMessage(
+      const task = apiSendMessage(
         currentSessionId.value,
         content,
         (text, done) => {
@@ -120,7 +122,6 @@ export const useChatStore = defineStore('chat', () => {
           if (msgIndex === -1) return
 
           if (done) {
-            // 保留已累积的内容，不清空
             const finalContent = streamingContent.value
             messages.value[msgIndex] = {
               ...messages.value[msgIndex],
@@ -130,6 +131,8 @@ export const useChatStore = defineStore('chat', () => {
             }
             isStreaming.value = false
             streamingContent.value = ''
+            currentTask.value = null
+            onStreamChunk.value?.('')  // signal done with empty string after final
             resolve()
           } else if (text) {
             streamingContent.value += text
@@ -139,6 +142,7 @@ export const useChatStore = defineStore('chat', () => {
               isLoading: false,
               isStreaming: true,
             }
+            onStreamChunk.value?.(text)
           }
         },
         (err) => {
@@ -153,9 +157,11 @@ export const useChatStore = defineStore('chat', () => {
           }
           isStreaming.value = false
           streamingContent.value = ''
+          currentTask.value = null
           reject(err)
         },
       )
+      currentTask.value = task
     })
   }
 
@@ -253,6 +259,28 @@ export const useChatStore = defineStore('chat', () => {
     await sendMessage('请帮我看看这张图片')
   }
 
+  function abortStreaming() {
+    if (currentTask.value && typeof currentTask.value.abort === 'function') {
+      currentTask.value.abort()
+    }
+    currentTask.value = null
+    isStreaming.value = false
+    streamingContent.value = ''
+    // 移除最后的 loading/streaming 消息
+    const lastMsg = messages.value[messages.value.length - 1]
+    if (lastMsg && lastMsg.role === 'assistant' && (lastMsg.isLoading || lastMsg.isStreaming)) {
+      if (!lastMsg.content?.trim()) {
+        messages.value.pop()
+      } else {
+        messages.value[messages.value.length - 1] = {
+          ...lastMsg,
+          isLoading: false,
+          isStreaming: false,
+        }
+      }
+    }
+  }
+
   function clearMessages() {
     messages.value = []
     streamingContent.value = ''
@@ -265,11 +293,14 @@ export const useChatStore = defineStore('chat', () => {
     isStreaming,
     streamingContent,
     loading,
+    currentTask,
+    onStreamChunk,
     setSession,
     fetchMessages,
     sendMessage,
     sendImageMessage,
     startReportAnalysis,
+    abortStreaming,
     clearMessages,
   }
 })

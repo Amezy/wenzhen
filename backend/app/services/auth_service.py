@@ -98,7 +98,6 @@ async def bind_doctor(db: AsyncSession, user: User, phone: str, name: str) -> tu
 
     # Bind
     profile.user_id = user.id
-    user.phone = phone
 
     # Update existing consultation sessions to link doctor_id
     await db.execute(

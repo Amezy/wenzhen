@@ -6,6 +6,7 @@ import MessageBubble from '../../components/MessageBubble.vue'
 import StreamingText from '../../components/StreamingText.vue'
 import LoadingDots from '../../components/LoadingDots.vue'
 import InputBar from '../../components/InputBar.vue'
+import VoiceOverlay from '../../components/VoiceOverlay.vue'
 import SvgIcon from '../../components/SvgIcon.vue'
 import { useChatStore } from '../../stores/chat'
 import { useSessionStore } from '../../stores/session'
@@ -18,6 +19,7 @@ const sessionStore = useSessionStore()
 const userStore = useUserStore()
 
 const suggestedQuestions = ref<SuggestedQuestion[]>([])
+const showVoiceMode = ref(false)
 
 const currentSessionId = ref('')
 const scrollToId = ref('msg-bottom-a')
@@ -122,6 +124,11 @@ function handleHealthProfile() {
   uni.navigateTo({ url: '/pages/health-profile/index' })
 }
 
+async function handleOpenVoice() {
+  if (!currentSessionId.value) await createNewSession()
+  showVoiceMode.value = true
+}
+
 const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
 
 function getMessageTime(msg: any) {
@@ -144,7 +151,7 @@ function getMessageTime(msg: any) {
           <image class="greeting-avatar" src="/static/logo.png" mode="aspectFill" />
           <text class="greeting-text">Hi~ {{ greeting }}</text>
         </view>
-        <text class="greeting-subtitle">健康问题问智慢康</text>
+        <text class="greeting-subtitle">健康问题问智益康</text>
       </view>
 
       <!-- Feature cards - always visible -->
@@ -165,17 +172,17 @@ function getMessageTime(msg: any) {
           <text class="card-desc">体检报告有异常项？</text>
         </view>
 
-        <view class="feature-card card-profile" @tap="handleHealthProfile">
+        <view class="feature-card card-medicine" @tap="handleMedicineQuery">
           <view class="card-icon icon-green">
-            <SvgIcon name="clipboard-list" :size="careIcon(22)" color="#fff" />
+            <SvgIcon name="pill" :size="careIcon(22)" color="#fff" />
           </view>
-          <text class="card-title">健康档案</text>
-          <text class="card-desc">完善档案，获取精准回复</text>
+          <text class="card-title">查用药</text>
+          <text class="card-desc">用药疑问快速解答</text>
         </view>
       </view>
 
       <!-- Suggested questions -->
-      <view v-if="suggestedQuestions.length > 0 && !hasMessages" class="suggest-section">
+      <view v-if="suggestedQuestions.length > 0 && !hasMessages && !userStore.careMode" class="suggest-section">
         <view
           v-for="q in suggestedQuestions"
           :key="q.id"
@@ -227,6 +234,12 @@ function getMessageTime(msg: any) {
             <SvgIcon name="sparkles" :size="careIcon(14)" color="#1a6dfa" />
             <text class="tag-text">AI诊室</text>
           </view>
+          <!-- #ifdef MP-WEIXIN -->
+          <view class="action-tag" @tap="handleOpenVoice">
+            <SvgIcon name="mic" :size="careIcon(14)" color="#8b5cf6" />
+            <text class="tag-text">语音咨询</text>
+          </view>
+          <!-- #endif -->
           <view class="action-tag" @tap="handleViewReport">
             <SvgIcon name="file-scan" :size="careIcon(14)" color="#f57c00" />
             <text class="tag-text">看报告</text>
@@ -247,6 +260,14 @@ function getMessageTime(msg: any) {
         @send-image="handleSendImage"
       />
     </view>
+
+    <!-- 语音问诊浮层（仅小程序端） -->
+    <!-- #ifdef MP-WEIXIN -->
+    <VoiceOverlay
+      v-model:visible="showVoiceMode"
+      @send="handleSend"
+    />
+    <!-- #endif -->
 
     <CustomTabBar active="sessions" />
   </view>
@@ -327,7 +348,7 @@ function getMessageTime(msg: any) {
   background: rgba(251, 176, 52, 0.08);
 }
 
-.card-profile {
+.card-medicine {
   background: rgba(7, 193, 96, 0.08);
 }
 

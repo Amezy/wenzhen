@@ -305,8 +305,8 @@ function handleNicknameBlur(e: any) {
       <!-- Logo area -->
       <view class="logo-area">
         <image class="logo-img" src="/static/logo.png" mode="aspectFit" @tap="handleLogoTap" />
-        <text class="app-name">{{ isH5 ? '智慢康管理端' : showDoctorLogin ? '智慢康医生端' : '智慢康' }}</text>
-        <text class="app-subtitle">{{ isH5 ? '管理员登录' : showDoctorLogin ? '授权医生微信登录' : '智能慢性病康复问诊服务' }}</text>
+        <text class="app-name">{{ isH5 ? '智益康管理端' : showDoctorLogin ? '智益康医生端' : '智益康' }}</text>
+        <text class="app-subtitle">{{ isH5 ? '管理员登录' : showDoctorLogin ? '授权医生微信登录' : '智能健康问诊服务' }}</text>
       </view>
 
       <!-- H5: Admin login form -->
@@ -338,7 +338,7 @@ function handleNicknameBlur(e: any) {
       <view v-if="!isH5 && !showDoctorLogin" class="features">
         <view class="feature-item">
           <SvgIcon name="zap" :size="20" color="#f59e0b"  />
-          <text class="feature-text">AI 实时解答康复问题</text>
+          <text class="feature-text">AI 实时解答健康问题</text>
         </view>
         <view class="feature-item">
           <SvgIcon name="lock" :size="20" color="#3b82f6"  />

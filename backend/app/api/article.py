@@ -10,7 +10,7 @@ from app.services import article_service
 
 router = APIRouter(prefix="/api/articles", tags=["articles"])
 
-ARTICLE_CATEGORIES = ["慢病管理", "健康饮食", "运动康复", "心理健康", "用药指导", "健康科普"]
+ARTICLE_CATEGORIES = ["健康管理", "健康饮食", "运动健康", "心理健康", "用药指导", "健康科普"]
 
 
 @router.get("", response_model=ArticleListResponse)

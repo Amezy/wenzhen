@@ -21,7 +21,7 @@ import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
-const categories = ['慢病管理', '健康饮食', '运动康复', '心理健康', '用药指导', '健康科普']
+const categories = ['健康管理', '健康饮食', '运动健康', '心理健康', '用药指导', '健康科普']
 const statusOptions = [
   { value: '', label: '全部' },
   { value: 'pending', label: '待审核' },

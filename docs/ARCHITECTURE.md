@@ -1,6 +1,6 @@
 # 三端架构详解
 
-项目名：智慢康（慢病管理平台），基于 uni-app (Vue3+TS) + FastAPI (Python) 架构。
+项目名：智益康（智能健康问诊平台），基于 uni-app (Vue3+TS) + FastAPI (Python) 架构。
 
 ## 三端概览
 
@@ -13,7 +13,7 @@
 ## 患者端
 
 ### 页面
-- `pages/patient-home/patient-home` - 首页（AI 诊室入口、找医生、查用药、看报告）
+- `pages/patient-home/patient-home` - 首页（AI 诊室入口、找医生、查用药、看报告、语音咨询）
 - `pages/sessions/sessions` - AI 咨询列表
 - `pages/chat/chat` - AI 对话
 - `pages/profile/profile` - 个人中心（含关怀模式开关）
@@ -128,21 +128,24 @@ utils/storage.ts           # getCareMode() / setCareMode()
 使用 `AdminLayout.vue` 组件（非 TabBar），包含：
 - 固定左侧栏 (220px, #1e293b 深色)：Logo + 导航项 + 退出登录
 - 顶栏 (56px, 白色)：页面标题 + 管理员头像/昵称
-- 导航项：患者管理 / 医生管理 / 文章管理 / 推荐问题 / 问题反馈 / 管理员管理（超管专属）
+- 导航项：数据概览 / 患者管理 / 医生管理 / 文章管理 / 推荐问题 / 问题反馈 / 模型配置（超管）/ 管理员管理（超管）
 - 所有页面 `navigationStyle: "custom"`
 
 ### 页面
-- `pages/admin/patients/patients` - 患者列表（统计卡片：患者数+医生数）
+- `pages/admin/dashboard/dashboard` - 数据概览大屏（核心指标+问答用量+趋势图表）
+- `pages/admin/patients/patients` - 患者列表（搜索、分页）
 - `pages/admin/patient-detail/patient-detail` - 患者详情（简化版，仅基本信息）
 - `pages/admin/patient-sessions/patient-sessions` - 患者会话列表
 - `pages/admin/doctors/doctors` - 医生管理（列表+新增+编辑+解绑+撤销+照片上传）
 - `pages/admin/articles/articles` - 文章管理（审核、编辑、插入图片）
 - `pages/admin/questions/questions` - 推荐问题管理（CRUD + AI 生成）
 - `pages/admin/feedback/feedback` - 反馈管理（列表+筛选+回复+状态切换+删除）
+- `pages/admin/llm-config/llm-config` - 大模型配置管理（超管专属）
 - `pages/admin/admins/admins` - 管理员管理（超管专属）
 
 ### 后端 API (`/api/admin/*`)
-- `GET /stats` - 统计（patient_count + doctor_count）
+- `GET /dashboard` - 数据大屏（核心指标 + 问答用量 + 趋势图表）
+- `GET /stats` - 简要统计（patient_count + doctor_count）
 - `GET /patients` - 患者列表（分页、搜索）
 - `GET /patients/{id}/profile` - 患者健康档案
 - `GET /patients/{id}/sessions` - 患者会话列表
@@ -176,6 +179,14 @@ utils/storage.ts           # getCareMode() / setCareMode()
 - `GET /admins` - 管理员列表（超管）
 - `POST /admins` - 创建管理员（超管）
 - `DELETE /admins/{id}` - 删除管理员（超管）
+- `GET /llm-configs` - LLM 模型列表（超管）
+- `POST /llm-configs` - 创建 LLM 配置（超管）
+- `PUT /llm-configs/{id}` - 编辑 LLM 配置（超管）
+- `DELETE /llm-configs/{id}` - 删除 LLM 配置（超管）
+- `POST /llm-configs/{id}/activate` - 激活模型（超管）
+- `POST /llm-configs/test` - 连接测试（超管）
+- `GET /llm-usage/stats` - 用量统计（超管）
+- `GET /llm-usage/logs` - 调用日志（超管）
 
 ### 公开 API (`/api/articles/*`)
 - `GET /articles` - 文章列表（分页、分类筛选、搜索）
@@ -188,7 +199,7 @@ utils/storage.ts           # getCareMode() / setCareMode()
 
 ### 权限模型
 - `role: "admin"` - 普通管理员
-- `is_super_admin: true` - 超级管理员（额外拥有管理员管理权限）
+- `is_super_admin: true` - 超级管理员（额外拥有管理员管理 + 模型配置权限）
 - 默认账号：`admin/admin123`（超级管理员）
 
 ## 数据库模型
@@ -202,6 +213,8 @@ utils/storage.ts           # getCareMode() / setCareMode()
 - `Article` - 科普文章（title, content, category, cover_image_url, author_id, status, view_count, like_count）
 - `ArticleLike` - 文章点赞（article_id, user_id, UNIQUE 约束）
 - `Feedback` - 问题反馈（user_id, category, content, images, status, admin_reply）
+- `LLMConfig` - 大模型配置（provider, model_name, api_key, base_url, temperature, max_tokens, is_active）
+- `LLMUsageLog` - 用量日志（config_id, user_id, session_id, model_name, prompt/completion/total_tokens, request_type）
 
 ## 前端关键组件
 
@@ -211,7 +224,8 @@ utils/storage.ts           # getCareMode() / setCareMode()
 - `InputBar.vue` - 输入栏
 - `SessionCard.vue` - 会话卡片
 - `EmptyState.vue` - 空状态
-- `SvgIcon.vue` - 统一 SVG 图标组件（30+ Lucide 图标，纯 data URI）
+- `VoiceOverlay.vue` - 语音问诊全屏浮层（ASR + TTS 断句播报 + 静音/打断，仅小程序端）
+- `SvgIcon.vue` - 统一 SVG 图标组件（35+ Lucide 图标，纯 data URI）
 - `MarkdownRender.vue` / `StreamingText.vue` - AI 输出渲染
 
 ## 前端样式体系
@@ -240,6 +254,7 @@ $font-size-md: 30rpx;   $font-size-lg: 32rpx;   $font-size-xl: 36rpx;
 - `api/article.ts` - 科普文章（列表、详情、点赞、图片上传）
 - `api/suggested-question.ts` - 推荐问题（患者端+管理端）
 - `api/feedback.ts` - 问题反馈（患者端+管理端）
+- `api/llm-config.ts` - LLM 模型配置（管理端）
 - `api/report.ts` - 报告
 - `api/request.ts` - 请求封装（统一 token、错误处理）
 
@@ -254,6 +269,13 @@ $font-size-md: 30rpx;   $font-size-lg: 32rpx;   $font-size-xl: 36rpx;
 
 ## 工具函数
 
+- `utils/voice.ts`:
+  - 语音问诊核心服务（仅小程序端，依赖微信同声传译插件 WechatSI）
+  - `useVoiceService()` — composable，返回 ASR/TTS/断句/队列/状态机
+  - 状态机: `idle → listening → thinking → speaking → idle`（自动循环）
+  - ASR: `startListening()` → 3 秒静默自动停止 → 返回识别文本
+  - TTS: `feedChunk(chunk)` 断句（`。！？；\n`），`speak(sentence)` 通过 `InnerAudioContext` 播放
+  - 控制: `interrupt()` 打断播报 / `reset()` 重置状态
 - `utils/article-content.ts`:
   - `parseArticleContent(content)` -> `[{type:'text',value}, {type:'image',value}]`
   - `extractFirstImage(content)` -> 首图 URL 或 null

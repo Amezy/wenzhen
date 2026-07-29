@@ -3,7 +3,7 @@
     {
       "path": "pages/patient-home/patient-home",
       "style": {
-        "navigationBarTitleText": "智慢康",
+        "navigationBarTitleText": "智益康",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
         "enablePullDownRefresh": true
@@ -86,7 +86,7 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "智慢康",
+        "navigationBarTitleText": "智益康",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black",
         "enablePullDownRefresh": true
@@ -133,6 +133,12 @@
       }
     },
     {
+      "path": "pages/admin/dashboard/dashboard",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/admin/patients/patients",
       "style": {
         "navigationStyle": "custom"
@@ -158,6 +164,12 @@
     },
     {
       "path": "pages/admin/session-messages/session-messages",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/admin/llm-config/llm-config",
       "style": {
         "navigationStyle": "custom"
       }
@@ -264,7 +276,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "智慢康",
+    "navigationBarTitleText": "智益康",
     "navigationBarBackgroundColor": "#ffffff",
     "backgroundColor": "#f5f6fa"
   }

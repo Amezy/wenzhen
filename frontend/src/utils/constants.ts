@@ -9,5 +9,5 @@ export const USER_INFO_KEY = 'userInfo'
 
 export const CARE_MODE_KEY = 'care_mode'
 
-export const APP_NAME = '智慢康'
+export const APP_NAME = '智益康'
 export const APP_VERSION = '1.0.0'

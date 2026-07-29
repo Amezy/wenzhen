@@ -124,7 +124,7 @@ async function handleSearch() {
 
       <!-- Info card -->
       <view class="info-card">
-        <text class="info-title">对用药有疑问？智慢康为你详细解析！</text>
+        <text class="info-title">对用药有疑问？智益康为你详细解析！</text>
         <view class="info-body">
           <view class="drug-example">
             <view class="drug-tag">

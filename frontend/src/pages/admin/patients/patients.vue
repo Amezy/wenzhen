@@ -3,7 +3,7 @@ import { ref, computed } from 'vue'
 import { onShow, onPullDownRefresh } from '@dcloudio/uni-app'
 import AdminLayout from '../../../components/AdminLayout.vue'
 import { useUserStore } from '../../../stores/user'
-import { getPatients, getAdminStats, type AdminStats } from '../../../api/admin'
+import { getPatients } from '../../../api/admin'
 import SvgIcon from '../../../components/SvgIcon.vue'
 
 const userStore = useUserStore()
@@ -38,30 +38,19 @@ const visiblePages = computed(() => {
 })
 
 const searchText = ref('')
-const stats = ref<AdminStats | null>(null)
 
 onShow(async () => {
   if (!userStore.isLoggedIn || !userStore.isAdmin) {
     uni.reLaunch({ url: '/pages/login/login' })
     return
   }
-  loadStats()
   await loadPatients(1)
 })
 
 onPullDownRefresh(async () => {
-  loadStats()
   await loadPatients(1)
   uni.stopPullDownRefresh()
 })
-
-async function loadStats() {
-  try {
-    stats.value = await getAdminStats()
-  } catch {
-    // ignore
-  }
-}
 
 async function loadPatients(p: number = 1) {
   page.value = p
@@ -113,18 +102,6 @@ function getInitial(name: string) {
 <template>
   <AdminLayout active="patients" title="患者管理">
     <view class="page">
-    <!-- Stats cards -->
-    <view v-if="stats" class="stats-row">
-      <view class="stat-card">
-        <text class="stat-num">{{ stats.patient_count }}</text>
-        <text class="stat-label">患者数</text>
-      </view>
-      <view class="stat-card">
-        <text class="stat-num">{{ stats.doctor_count }}</text>
-        <text class="stat-label">医生数</text>
-      </view>
-    </view>
-
     <!-- Search bar -->
     <view class="search-bar">
       <view class="search-input-wrap">
@@ -219,37 +196,6 @@ function getInitial(name: string) {
   background: $bg-color;
   display: flex;
   flex-direction: column;
-}
-
-.stats-row {
-  display: flex;
-  gap: 16rpx;
-  padding: 24rpx 24rpx 0;
-  background: $bg-color;
-}
-
-.stat-card {
-  flex: 1;
-  background: $white;
-  border-radius: $radius-lg;
-  padding: 24rpx 16rpx;
-  text-align: center;
-  box-shadow: $shadow-sm;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8rpx;
-}
-
-.stat-num {
-  font-size: 40rpx;
-  font-weight: bold;
-  color: $primary-color;
-}
-
-.stat-label {
-  font-size: $font-size-xs;
-  color: $text-secondary;
 }
 
 .search-bar {

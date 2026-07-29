@@ -1,14 +1,131 @@
+from datetime import date, datetime, timedelta, timezone
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AuthError, NotFoundError
 from app.core.security import hash_password
+from app.models.article import Article
 from app.models.doctor_profile import DoctorProfile
+from app.models.feedback import Feedback
 from app.models.health_profile import HealthProfile
+from app.models.llm_usage_log import LLMUsageLog
 from app.models.message import Message
 from app.models.session import Session
 from app.models.user import User
 from app.schemas.doctor_profile import DoctorProfileCreate, DoctorProfileUpdate
+
+
+# ── Dashboard ──
+
+
+async def get_dashboard_stats(db: AsyncSession) -> dict:
+    """Aggregate dashboard stats for admin overview page."""
+    # Core counts
+    patient_count = (await db.execute(
+        select(func.count()).select_from(User).where(User.role == "patient")
+    )).scalar() or 0
+
+    doctor_count = (await db.execute(
+        select(func.count()).select_from(DoctorProfile).where(DoctorProfile.is_active == True)
+    )).scalar() or 0
+
+    article_count = (await db.execute(
+        select(func.count()).select_from(Article).where(Article.status == "published")
+    )).scalar() or 0
+
+    session_count = (await db.execute(
+        select(func.count()).select_from(Session).where(Session.is_deleted == False)
+    )).scalar() or 0
+
+    message_count = (await db.execute(
+        select(func.count()).select_from(Message)
+    )).scalar() or 0
+
+    feedback_count = (await db.execute(
+        select(func.count()).select_from(Feedback)
+    )).scalar() or 0
+
+    pending_feedback_count = (await db.execute(
+        select(func.count()).select_from(Feedback).where(Feedback.status == "pending")
+    )).scalar() or 0
+
+    # --- LLM usage by request_type ---
+    now = datetime.now(timezone.utc)
+    today_start = datetime.combine(date.today(), datetime.min.time()).replace(tzinfo=timezone.utc)
+    month_start = today_start.replace(day=1)
+    year_start = today_start.replace(month=1, day=1)
+
+    async def _usage_by_type(since: datetime) -> list[dict]:
+        stmt = (
+            select(
+                LLMUsageLog.request_type,
+                func.count().label("request_count"),
+                func.coalesce(func.sum(LLMUsageLog.total_tokens), 0).label("total_tokens"),
+            )
+            .where(LLMUsageLog.created_at >= since)
+            .group_by(LLMUsageLog.request_type)
+        )
+        rows = (await db.execute(stmt)).all()
+        return [
+            {"request_type": r.request_type, "request_count": r.request_count, "total_tokens": int(r.total_tokens)}
+            for r in rows
+        ]
+
+    usage_today = await _usage_by_type(today_start)
+    usage_month = await _usage_by_type(month_start)
+    usage_year = await _usage_by_type(year_start)
+
+    # --- Daily request counts (last 30 days) ---
+    thirty_days_ago = today_start - timedelta(days=29)
+    daily_stmt = (
+        select(
+            func.date(LLMUsageLog.created_at).label("d"),
+            func.count().label("cnt"),
+        )
+        .where(LLMUsageLog.created_at >= thirty_days_ago)
+        .group_by(func.date(LLMUsageLog.created_at))
+        .order_by(func.date(LLMUsageLog.created_at))
+    )
+    daily_rows = (await db.execute(daily_stmt)).all()
+    daily_map = {str(r.d): r.cnt for r in daily_rows}
+    daily_requests = []
+    for i in range(30):
+        d = (thirty_days_ago + timedelta(days=i)).strftime("%Y-%m-%d")
+        daily_requests.append({"date": d, "count": daily_map.get(d, 0)})
+
+    # --- Recent patients (last 7 days) ---
+    seven_days_ago = today_start - timedelta(days=6)
+    patient_stmt = (
+        select(
+            func.date(User.created_at).label("d"),
+            func.count().label("cnt"),
+        )
+        .where(User.role == "patient", User.created_at >= seven_days_ago)
+        .group_by(func.date(User.created_at))
+        .order_by(func.date(User.created_at))
+    )
+    patient_rows = (await db.execute(patient_stmt)).all()
+    patient_map = {str(r.d): r.cnt for r in patient_rows}
+    recent_patients = []
+    for i in range(7):
+        d = (seven_days_ago + timedelta(days=i)).strftime("%Y-%m-%d")
+        recent_patients.append({"date": d, "count": patient_map.get(d, 0)})
+
+    return {
+        "patient_count": patient_count,
+        "doctor_count": doctor_count,
+        "article_count": article_count,
+        "session_count": session_count,
+        "message_count": message_count,
+        "feedback_count": feedback_count,
+        "pending_feedback_count": pending_feedback_count,
+        "usage_today": usage_today,
+        "usage_month": usage_month,
+        "usage_year": usage_year,
+        "daily_requests": daily_requests,
+        "recent_patients": recent_patients,
+    }
 
 
 # ── Existing functions (migrated from doctor_service) ──

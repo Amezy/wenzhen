@@ -14,16 +14,17 @@ from app.models.health_profile import HealthProfile
 from app.models.message import Message
 from app.models.session import Session
 from app.services.llm.qwen import get_llm_service
+from app.services.llm_usage_service import log_usage
 
 SYSTEM_PROMPT = (
-    "你是智慢康的智能问诊助手，专注于慢性病康复领域。"
-    "你可以解答关于高血压、糖尿病、心脑血管疾病、慢性呼吸系统疾病等慢性病的康复指导、用药咨询、饮食建议、运动方案等问题。"
+    "你是智益康的智能健康问诊助手。"
+    "你可以解答用户关于健康知识、用药咨询、饮食建议、运动方案、日常保健等方面的问题。"
     "请用专业、准确、通俗易懂的语言回答用户的问题。"
     "重要提示：你的回答仅供参考，不能替代专业医生的诊断和治疗建议，如有严重症状请及时就医。"
 )
 
 REPORT_ANALYSIS_PROMPT = (
-    "你是智慢康的医疗报告分析助手。"
+    "你是智益康的医疗报告分析助手。"
     "用户将上传一份医疗检验报告（图片或PDF文本），请你仔细分析报告中的各项指标，包括但不限于：\n"
     "1. 识别报告类型（血常规、尿常规、肝功能、肾功能、血脂、血糖等）\n"
     "2. 逐项列出关键指标及其数值，标注哪些指标异常（偏高↑或偏低↓）\n"
@@ -53,7 +54,7 @@ async def _get_profile_context(db: AsyncSession, user_id: int) -> str:
     if profile.blood_type:
         parts.append(f"血型：{profile.blood_type}")
     if profile.chronic_diseases:
-        parts.append(f"慢性病史：{profile.chronic_diseases}")
+        parts.append(f"既往疾病：{profile.chronic_diseases}")
     if profile.allergies:
         parts.append(f"过敏史：{profile.allergies}")
     if profile.current_medications:
@@ -302,13 +303,13 @@ async def report_analysis_stream(
         ]
         use_vision = True
 
-    llm_service = get_llm_service()
+    llm_service, config_id = await get_llm_service(db)
     assistant_content = ""
     assistant_uid = str(uuid4())
 
     model_kwargs = {}
     if use_vision:
-        model_kwargs["model"] = settings.LLM_VISION_MODEL
+        model_kwargs["model"] = llm_service.vision_model or settings.LLM_VISION_MODEL
 
     try:
         async for chunk in llm_service.stream(llm_messages, **model_kwargs):
@@ -337,6 +338,11 @@ async def report_analysis_stream(
     session.message_count = (session.message_count or 0) + 1
     session.last_message_at = datetime.now(timezone.utc)
     await db.commit()
+
+    usage = llm_service.get_last_usage()
+    if usage:
+        actual_model = model_kwargs.get("model", llm_service.model)
+        await log_usage(db, config_id, user_id, session.id, actual_model, usage, "report_analysis")
 
     done_data = json.dumps(
         {"content": "", "done": True, "message_id": assistant_uid},
@@ -421,13 +427,13 @@ async def chat_completion_stream(
                 pass
         llm_messages.append({"role": msg.role, "content": msg.content})
 
-    llm_service = get_llm_service()
+    llm_service, config_id = await get_llm_service(db)
     assistant_content = ""
     assistant_uid = str(uuid4())
 
     model_kwargs = {}
     if use_vision:
-        model_kwargs["model"] = settings.LLM_VISION_MODEL
+        model_kwargs["model"] = llm_service.vision_model or settings.LLM_VISION_MODEL
 
     try:
         async for chunk in llm_service.stream(llm_messages, **model_kwargs):
@@ -460,6 +466,11 @@ async def chat_completion_stream(
         session.title = content[:50] + ("..." if len(content) > 50 else "")
 
     await db.commit()
+
+    usage = llm_service.get_last_usage()
+    if usage:
+        actual_model = model_kwargs.get("model", llm_service.model)
+        await log_usage(db, config_id, user_id, session.id, actual_model, usage, "chat")
 
     done_data = json.dumps(
         {"content": "", "done": True, "message_id": assistant_uid},
