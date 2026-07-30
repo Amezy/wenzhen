@@ -1,12 +1,17 @@
 {
-  "name": "wenzheng-app",
+  "name": "wenzhen-monorepo",
   "version": "1.0.0",
-  "description": "智能政务问答服务",
+  "description": "智益康 - 前端 monorepo（共享包 + 多小程序）",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "dev:h5": "uni",
-    "build:h5": "uni build",
-    "dev:mp-weixin": "uni -p mp-weixin",
-    "build:mp-weixin": "uni build -p mp-weixin"
+    "dev:a:h5": "npm --workspace @wenzhen/clinic-a run dev:h5",
+    "build:a:h5": "npm --workspace @wenzhen/clinic-a run build:h5",
+    "dev:a:mp": "npm --workspace @wenzhen/clinic-a run dev:mp-weixin",
+    "build:a:mp": "npm --workspace @wenzhen/clinic-a run build:mp-weixin"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-4080720251125001",

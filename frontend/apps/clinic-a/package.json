@@ -1,0 +1,15 @@
+{
+  "name": "@wenzhen/clinic-a",
+  "version": "1.0.0",
+  "description": "智益康 - 小程序A（患者端+医生端 mp-weixin / 管理端 h5）",
+  "private": true,
+  "scripts": {
+    "dev:h5": "uni",
+    "build:h5": "uni build",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:mp-weixin": "uni build -p mp-weixin"
+  },
+  "dependencies": {
+    "@wenzhen/shared": "1.0.0"
+  }
+}

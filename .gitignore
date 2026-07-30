@@ -18,10 +18,11 @@ venv/
 *.swp
 *.swo
 
-# uni-app / Node
-frontend/node_modules/
+# uni-app / Node (monorepo: 根与各 workspace)
+node_modules/
 frontend/dist/
-frontend/unpackage/
+frontend/**/dist/
+frontend/**/unpackage/
 frontend/.hbuilderx/
 
 # Logs
