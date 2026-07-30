@@ -4,11 +4,31 @@ from fastapi import Depends, Header
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.exceptions import AuthError, ForbiddenError
 from app.core.security import verify_token
 from app.models.doctor_profile import DoctorProfile
 from app.models.user import User
+
+
+async def get_current_tenant(
+    x_tenant: Optional[str] = Header(None, alias="X-Tenant"),
+    authorization: Optional[str] = Header(None),
+) -> str:
+    """解析当前请求所属租户。
+
+    - 已登录：以 JWT 中的 tenant 为准（权威，防止伪造 X-Tenant 越权）。
+    - 未登录（登录接口、公开列表）：使用 X-Tenant 请求头。
+    - 兜底：默认租户。
+    """
+    if authorization and authorization.startswith("Bearer "):
+        payload = verify_token(authorization[7:])
+        if payload and payload.get("tenant"):
+            return payload["tenant"]
+    if x_tenant:
+        return x_tenant
+    return settings.DEFAULT_TENANT
 
 
 async def get_current_user(

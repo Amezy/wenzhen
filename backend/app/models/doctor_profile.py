@@ -10,6 +10,7 @@ class DoctorProfile(Base):
     __tablename__ = "doctor_profiles"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    tenant: Mapped[str] = mapped_column(String(32), nullable=False, server_default="zhiyikang", index=True)
     user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"), unique=True, nullable=True)
     phone: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
     nickname: Mapped[str] = mapped_column(String(128), default="")

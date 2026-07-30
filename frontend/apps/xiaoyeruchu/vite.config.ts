@@ -22,8 +22,14 @@ if (fs.existsSync(uniVueRuntime)) {
   alias.push({ find: /^vue$/, replacement: uniVueRuntime })
 }
 
+// 租户标识（构建期注入，供 shared/request 带上 X-Tenant 头）
+const TENANT = 'xiaoyeruchu'
+
 export default defineConfig({
   plugins: [uni()],
+  define: {
+    __TENANT__: JSON.stringify(TENANT),
+  },
   resolve: { alias },
   build: {
     minify: 'terser',

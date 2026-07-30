@@ -13,14 +13,15 @@ from app.models.user import User
 from app.services import wechat_service
 
 
-async def wechat_code2session(code: str) -> dict:
+async def wechat_code2session(code: str, tenant: str = "zhiyikang") -> dict:
     if code == "dev_test_code":
         return {"openid": "dev_test_openid_123456", "session_key": "mock_session_key"}
 
+    appid, secret = settings.wechat_credentials(tenant)
     url = "https://api.weixin.qq.com/sns/jscode2session"
     params = {
-        "appid": settings.WECHAT_APP_ID,
-        "secret": settings.WECHAT_APP_SECRET,
+        "appid": appid,
+        "secret": secret,
         "js_code": code,
         "grant_type": "authorization_code",
     }
@@ -37,17 +38,18 @@ async def wechat_code2session(code: str) -> dict:
     return data
 
 
-async def login(db: AsyncSession, code: str) -> tuple[str, User]:
-    wx_data = await wechat_code2session(code)
+async def login(db: AsyncSession, code: str, tenant: str = "zhiyikang") -> tuple[str, User]:
+    wx_data = await wechat_code2session(code, tenant)
     openid = wx_data["openid"]
     union_id = wx_data.get("unionid")
 
-    stmt = select(User).where(User.openid == openid)
+    # openid 在租户内查找（同一人在不同小程序 openid 不同，天然隔离）
+    stmt = select(User).where(User.openid == openid, User.tenant == tenant)
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
     if user is None:
-        user = User(openid=openid, union_id=union_id, role="patient")
+        user = User(openid=openid, union_id=union_id, role="patient", tenant=tenant)
         db.add(user)
         await db.flush()
     elif union_id and not user.union_id:
@@ -55,7 +57,7 @@ async def login(db: AsyncSession, code: str) -> tuple[str, User]:
         await db.flush()
 
     await db.commit()
-    token = create_access_token(subject=str(user.id), role=user.role)
+    token = create_access_token(subject=str(user.id), role=user.role, tenant=user.tenant)
     return token, user
 
 
@@ -71,9 +73,12 @@ async def bind_doctor(db: AsyncSession, user: User, phone: str, name: str) -> tu
     if existing is not None:
         raise ForbiddenError("您已经是医生身份")
 
-    # Find doctor profile with this phone
+    # Find doctor profile with this phone (限定在本租户内)
     all_profiles = (await db.execute(
-        select(DoctorProfile).where(DoctorProfile.phone == phone)
+        select(DoctorProfile).where(
+            DoctorProfile.phone == phone,
+            DoctorProfile.tenant == user.tenant,
+        )
     )).scalars().all()
 
     if not all_profiles:
@@ -112,12 +117,16 @@ async def bind_doctor(db: AsyncSession, user: User, phone: str, name: str) -> tu
     await db.commit()
     await db.refresh(user)
 
-    token = create_access_token(subject=str(user.id), role=user.role)
+    token = create_access_token(subject=str(user.id), role=user.role, tenant=user.tenant)
     return token, user
 
 
-async def admin_login(db: AsyncSession, username: str, password: str) -> tuple[str, User]:
-    stmt = select(User).where(User.username == username, User.role == "admin")
+async def admin_login(
+    db: AsyncSession, username: str, password: str, tenant: str = "zhiyikang"
+) -> tuple[str, User]:
+    stmt = select(User).where(
+        User.username == username, User.role == "admin", User.tenant == tenant
+    )
     result = await db.execute(stmt)
     user = result.scalar_one_or_none()
 
@@ -127,5 +136,5 @@ async def admin_login(db: AsyncSession, username: str, password: str) -> tuple[s
     if not user.password_hash or not verify_password(password, user.password_hash):
         raise AuthError("用户名或密码错误")
 
-    token = create_access_token(subject=str(user.id), role=user.role)
+    token = create_access_token(subject=str(user.id), role=user.role, tenant=user.tenant)
     return token, user

@@ -6,9 +6,9 @@ from jose import JWTError, jwt
 from app.core.config import settings
 
 
-def create_access_token(subject: str, role: str = "patient") -> str:
+def create_access_token(subject: str, role: str = "patient", tenant: str = "zhiyikang") -> str:
     expire = datetime.now(timezone.utc) + timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
-    payload = {"sub": subject, "role": role, "exp": expire}
+    payload = {"sub": subject, "role": role, "tenant": tenant, "exp": expire}
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 

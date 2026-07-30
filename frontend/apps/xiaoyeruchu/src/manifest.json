@@ -1,0 +1,41 @@
+{
+  "name": "笑靥如初",
+  "appid": "",
+  "description": "笑靥如初 - 智能健康问诊服务",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "REPLACE_WITH_XIAOYERUCHU_APPID",
+    "setting": {
+      "urlCheck": false
+    },
+    "usingComponents": true,
+    "lazyCodeLoading": "requiredComponents",
+    "requiredPrivateInfos": [],
+    "plugins": {
+      "WechatSI": {
+        "version": "0.3.7",
+        "provider": "wx069ba97219f66d99"
+      }
+    }
+  },
+  "quickapp": {},
+  "mp-alipay": {
+    "usingComponents": true
+  },
+  "mp-baidu": {
+    "usingComponents": true
+  },
+  "mp-toutiao": {
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "笑靥如初",
+    "domain": "",
+    "router": {
+      "mode": "hash",
+      "base": ""
+    }
+  }
+}

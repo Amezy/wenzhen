@@ -10,6 +10,7 @@ class LLMConfig(Base):
     __tablename__ = "llm_configs"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    tenant: Mapped[str] = mapped_column(String(32), nullable=False, server_default="zhiyikang", index=True)
     name: Mapped[str] = mapped_column(String(64), nullable=False)
     provider: Mapped[str] = mapped_column(String(32), default="qwen")
     api_base: Mapped[str] = mapped_column(String(512), nullable=False)

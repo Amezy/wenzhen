@@ -1,7 +1,7 @@
 {
-  "name": "@wenzhen/clinic-a",
+  "name": "@wenzhen/zhiyikang",
   "version": "1.0.0",
-  "description": "智益康 - 小程序A（患者端+医生端 mp-weixin / 管理端 h5）",
+  "description": "智益康 - 小程序（患者端+医生端 mp-weixin / 管理端 h5），租户 zhiyikang",
   "private": true,
   "scripts": {
     "dev:h5": "uni",

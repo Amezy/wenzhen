@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_tenant, get_current_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.doctor_profile import DoctorProfile
@@ -53,8 +53,12 @@ async def bind_doctor(
 
 
 @router.post("/login", response_model=LoginResponse)
-async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)):
-    token, user = await auth_service.login(db, body.code)
+async def login(
+    body: LoginRequest,
+    tenant: str = Depends(get_current_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    token, user = await auth_service.login(db, body.code, tenant)
     return LoginResponse(
         token=token,
         user=await _build_user_profile(db, user),
@@ -62,8 +66,12 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/admin-login", response_model=LoginResponse)
-async def admin_login(body: AdminLoginRequest, db: AsyncSession = Depends(get_db)):
-    token, user = await auth_service.admin_login(db, body.username, body.password)
+async def admin_login(
+    body: AdminLoginRequest,
+    tenant: str = Depends(get_current_tenant),
+    db: AsyncSession = Depends(get_db),
+):
+    token, user = await auth_service.admin_login(db, body.username, body.password, tenant)
     return LoginResponse(
         token=token,
         user=await _build_user_profile(db, user),

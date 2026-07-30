@@ -1,17 +1,21 @@
 {
   "name": "wenzhen-monorepo",
   "version": "1.0.0",
-  "description": "智益康 - 前端 monorepo（共享包 + 多小程序）",
+  "description": "智益康/笑靥如初 - 前端 monorepo（共享包 + 多租户小程序）",
   "private": true,
   "workspaces": [
     "packages/*",
     "apps/*"
   ],
   "scripts": {
-    "dev:a:h5": "npm --workspace @wenzhen/clinic-a run dev:h5",
-    "build:a:h5": "npm --workspace @wenzhen/clinic-a run build:h5",
-    "dev:a:mp": "npm --workspace @wenzhen/clinic-a run dev:mp-weixin",
-    "build:a:mp": "npm --workspace @wenzhen/clinic-a run build:mp-weixin"
+    "dev:zhiyikang:h5": "npm --workspace @wenzhen/zhiyikang run dev:h5",
+    "build:zhiyikang:h5": "npm --workspace @wenzhen/zhiyikang run build:h5",
+    "dev:zhiyikang:mp": "npm --workspace @wenzhen/zhiyikang run dev:mp-weixin",
+    "build:zhiyikang:mp": "npm --workspace @wenzhen/zhiyikang run build:mp-weixin",
+    "dev:xiaoyeruchu:h5": "npm --workspace @wenzhen/xiaoyeruchu run dev:h5",
+    "build:xiaoyeruchu:h5": "npm --workspace @wenzhen/xiaoyeruchu run build:h5",
+    "dev:xiaoyeruchu:mp": "npm --workspace @wenzhen/xiaoyeruchu run dev:mp-weixin",
+    "build:xiaoyeruchu:mp": "npm --workspace @wenzhen/xiaoyeruchu run build:mp-weixin"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-alpha-4080720251125001",

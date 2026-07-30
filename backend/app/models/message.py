@@ -10,6 +10,7 @@ class Message(Base):
     __tablename__ = "messages"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    tenant: Mapped[str] = mapped_column(String(32), nullable=False, server_default="zhiyikang", index=True)
     message_uid: Mapped[str] = mapped_column(String(36), unique=True, index=True, nullable=False)
     session_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("sessions.id"), index=True, nullable=False)
     user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)

@@ -1,6 +1,10 @@
 import { API_BASE_URL } from '../utils/constants'
 import { getToken, removeToken, removeUserInfo } from '../utils/storage'
 
+// 由各 app 的 vite define 注入；未注入时回退空串（后端可按域名/默认租户兜底）
+declare const __TENANT__: string | undefined
+const TENANT: string = typeof __TENANT__ !== 'undefined' ? __TENANT__ : ''
+
 export interface RequestOptions {
   url: string
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
@@ -33,6 +37,8 @@ export function request<T = any>(options: RequestOptions): Promise<T> {
   const token = getToken()
   const header: Record<string, string> = {
     'Content-Type': 'application/json',
+    // 租户标识（各 app 构建期通过 vite define 注入 __TENANT__）
+    'X-Tenant': TENANT,
     ...options.header,
   }
   if (token) {
