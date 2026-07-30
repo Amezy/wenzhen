@@ -9,6 +9,10 @@ from fastapi.staticfiles import StaticFiles
 from app.api import admin, article, auth, chat, consultation, doctor_portal, feedback, health_profile, sessions, suggested_question
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
+from app.core.tenant import install_tenant_events
+
+# 注册多租户全局读过滤 / 写标记事件
+install_tenant_events()
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
