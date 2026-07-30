@@ -2,11 +2,15 @@ import { ref } from 'vue'
 
 export type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
-// 获取微信同声传译插件
+// 获取微信同声传译插件（未在 manifest 声明/未授权的小程序会抛错，捕获后降级为不可用）
 function getPlugin(): any {
   // #ifdef MP-WEIXIN
-  // @ts-ignore
-  return requirePlugin('WechatSI')
+  try {
+    // @ts-ignore
+    return requirePlugin('WechatSI')
+  } catch (e) {
+    return null
+  }
   // #endif
   // #ifndef MP-WEIXIN
   return null
