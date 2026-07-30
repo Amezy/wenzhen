@@ -1,8 +1,0 @@
-{
-  "name": "@wenzhen/shared",
-  "version": "1.0.0",
-  "description": "智益康 - 前端共享包（组件/接口/状态/工具/样式/类型）",
-  "private": true,
-  "type": "module",
-  "main": "src/index.ts"
-}
