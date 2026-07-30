@@ -201,7 +201,7 @@ async function handleSubmit() {
 }
 
 .category-active {
-  background: #eef4ff;
+  background: #e7f6ef;
   border-color: $primary-color;
 }
 

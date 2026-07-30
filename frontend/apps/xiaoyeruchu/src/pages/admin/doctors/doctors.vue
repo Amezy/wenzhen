@@ -806,7 +806,7 @@ function getInitial(name: string) {
 .title-tag {
   font-size: 11px;
   color: $primary-color;
-  background: #eef4ff;
+  background: #e7f6ef;
   border-radius: 4px;
   padding: 1px 6px;
   display: inline-block;
@@ -898,7 +898,7 @@ function getInitial(name: string) {
   padding: 0 6px;
   transition: all 0.15s;
 
-  &:hover { background: #eef4ff; }
+  &:hover { background: #e7f6ef; }
 }
 
 .page-btn-active {
@@ -1122,7 +1122,7 @@ function getInitial(name: string) {
 
 .gender-selected {
   border-color: $primary-color;
-  background: #eef4ff;
+  background: #e7f6ef;
 }
 
 .gender-text {
@@ -1155,7 +1155,7 @@ function getInitial(name: string) {
 
 .checkbox-checked {
   border-color: $primary-color;
-  background: #eef4ff;
+  background: #e7f6ef;
 }
 
 .checkbox-text {

@@ -705,7 +705,7 @@ const requestTypeMap: Record<string, string> = {
 
 .action-edit {
   background: #eff6ff;
-  .action-btn-text { color: #2563eb; }
+  .action-btn-text { color: #1a8a5f; }
 }
 
 .action-activate {
@@ -758,7 +758,7 @@ const requestTypeMap: Record<string, string> = {
 
 .chart-bar {
   width: 100%;
-  background: linear-gradient(180deg, #3b82f6 0%, #93c5fd 100%);
+  background: linear-gradient(180deg, #21a675 0%, #93c5fd 100%);
   border-radius: 4px 4px 0 0;
   min-height: 4px;
   position: relative;

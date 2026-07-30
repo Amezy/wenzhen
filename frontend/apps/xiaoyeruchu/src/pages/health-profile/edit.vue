@@ -474,7 +474,7 @@ async function handleSave() {
 }
 
 .chip-active {
-  background: #eef4ff;
+  background: #e7f6ef;
   border-color: $primary-color;
 }
 
@@ -508,7 +508,7 @@ async function handleSave() {
 }
 
 .bool-active {
-  background: #eef4ff;
+  background: #e7f6ef;
   border-color: $primary-color;
 }
 
@@ -722,7 +722,7 @@ async function handleSave() {
 .save-btn {
   height: 96rpx;
   border-radius: 48rpx;
-  background: linear-gradient(135deg, #1a6dfa, #4d8ffc);
+  background: linear-gradient(135deg, #21a675, #5fd0a0);
   display: flex;
   align-items: center;
   justify-content: center;

@@ -441,7 +441,7 @@ function calcBmi(p: any) {
 .bmi-tag {
   font-size: $font-size-xs;
   color: $primary-color;
-  background: #e8f3ff;
+  background: $primary-light;
   border-radius: 20rpx;
   padding: 4rpx 12rpx;
 }
@@ -454,7 +454,7 @@ function calcBmi(p: any) {
 }
 
 .disease-tag {
-  background: #e8f3ff;
+  background: $primary-light;
   border-radius: 20rpx;
   padding: 4rpx 16rpx;
 }

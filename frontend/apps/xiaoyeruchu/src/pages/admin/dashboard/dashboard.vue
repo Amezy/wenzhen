@@ -208,7 +208,7 @@ onShow(() => {
   border-left: 4px solid transparent;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
-.metric-card--blue { border-left-color: #3b82f6; }
+.metric-card--blue { border-left-color: #21a675; }
 .metric-card--green { border-left-color: #22c55e; }
 .metric-card--purple { border-left-color: #8b5cf6; }
 .metric-card--orange { border-left-color: #f59e0b; }
@@ -329,7 +329,7 @@ onShow(() => {
 .bar {
   width: 100%;
   max-width: 18px;
-  background: #3b82f6;
+  background: #21a675;
   border-radius: 3px 3px 0 0;
   transition: height 0.3s ease;
 }

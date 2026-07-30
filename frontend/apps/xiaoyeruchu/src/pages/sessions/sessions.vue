@@ -231,7 +231,7 @@ function getMessageTime(msg: any) {
       <scroll-view class="quick-actions" scroll-x :show-scrollbar="false">
         <view class="action-tags">
           <view class="action-tag" @tap="handleNewSession">
-            <SvgIcon name="sparkles" :size="careIcon(14)" color="#1a6dfa" />
+            <SvgIcon name="sparkles" :size="careIcon(14)" color="#21a675" />
             <text class="tag-text">AI诊室</text>
           </view>
           <!-- #ifdef MP-WEIXIN -->
@@ -295,7 +295,7 @@ function getMessageTime(msg: any) {
 /* Greeting header */
 .greeting-header {
   padding: 32rpx 32rpx 24rpx;
-  background: linear-gradient(135deg, #e8f3ff 0%, #f0f7ff 100%);
+  background: linear-gradient(135deg, $primary-light 0%, #eafaf3 100%);
 }
 
 .greeting-top {
@@ -363,7 +363,7 @@ function getMessageTime(msg: any) {
 }
 
 .icon-blue {
-  background: linear-gradient(135deg, #4facfe 0%, #1989fa 100%);
+  background: linear-gradient(135deg, #5fd0a0 0%, $primary-color 100%);
 }
 
 .icon-orange {
@@ -492,7 +492,7 @@ function getMessageTime(msg: any) {
   transition: all 0.2s ease;
 
   &:active {
-    background: #e8f3ff;
+    background: $primary-light;
     border-color: $primary-color;
   }
 }

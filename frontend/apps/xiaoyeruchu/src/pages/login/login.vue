@@ -341,7 +341,7 @@ function handleNicknameBlur(e: any) {
           <text class="feature-text">AI 实时解答健康问题</text>
         </view>
         <view class="feature-item">
-          <SvgIcon name="lock" :size="20" color="#3b82f6"  />
+          <SvgIcon name="lock" :size="20" color="#21a675"  />
           <text class="feature-text">数据安全，隐私保护</text>
         </view>
         <view class="feature-item">
@@ -357,7 +357,7 @@ function handleNicknameBlur(e: any) {
           <text class="feature-text">使用微信登录进入医生工作台</text>
         </view>
         <view class="feature-item">
-          <SvgIcon name="shield-check" :size="20" color="#3b82f6"  />
+          <SvgIcon name="shield-check" :size="20" color="#21a675"  />
           <text class="feature-text">需由管理员授权后方可使用</text>
         </view>
         <view class="feature-item">
@@ -508,7 +508,7 @@ function handleNicknameBlur(e: any) {
 
 .page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #e8f3ff 0%, $bg-color 40%, $bg-color 100%);
+  background: linear-gradient(180deg, $primary-light 0%, $bg-color 40%, $bg-color 100%);
   display: flex;
   flex-direction: column;
 }

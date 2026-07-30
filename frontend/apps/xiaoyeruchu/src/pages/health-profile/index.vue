@@ -70,7 +70,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
       <!-- Empty state -->
       <view v-else-if="!healthStore.profile" class="empty-state">
         <view class="empty-icon-wrap">
-          <SvgIcon name="clipboard-list" :size="careIcon(56)" color="#1a6dfa" />
+          <SvgIcon name="clipboard-list" :size="careIcon(56)" color="#21a675" />
         </view>
         <text class="empty-title">尚未填写健康档案</text>
         <text class="empty-desc">填写健康档案帮助医生和AI更好地为您提供个性化服务</text>
@@ -93,7 +93,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
             </view>
           </view>
           <view class="hero-edit" @tap="navigateToEdit">
-            <SvgIcon name="pen-line" :size="careIcon(14)" color="#1a6dfa" />
+            <SvgIcon name="pen-line" :size="careIcon(14)" color="#21a675" />
             <text class="hero-edit-text">编辑</text>
           </view>
         </view>
@@ -195,7 +195,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
         <view class="section">
           <view class="section-header">
             <view class="section-icon section-icon-blue">
-              <SvgIcon name="sun" :size="careIcon(14)" color="#1a6dfa" />
+              <SvgIcon name="sun" :size="careIcon(14)" color="#21a675" />
             </view>
             <text class="section-title">生活信息</text>
           </view>
@@ -286,7 +286,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
   width: 120rpx;
   height: 120rpx;
   border-radius: 60rpx;
-  background: #eef4ff;
+  background: #e7f6ef;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -311,7 +311,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
   height: 88rpx;
   padding: 0 56rpx;
   border-radius: 44rpx;
-  background: linear-gradient(135deg, #1a6dfa, #4d8ffc);
+  background: linear-gradient(135deg, #21a675, #5fd0a0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -327,7 +327,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 
 /* Hero header */
 .hero {
-  background: linear-gradient(135deg, #1a6dfa, #4d8ffc);
+  background: linear-gradient(135deg, #21a675, #5fd0a0);
   padding: 32rpx 32rpx 40rpx;
   display: flex;
   align-items: center;
@@ -444,7 +444,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 .section-icon-green { background: #ecfdf5; }
 .section-icon-orange { background: #fffbeb; }
 .section-icon-red { background: #fef2f2; }
-.section-icon-blue { background: #eef4ff; }
+.section-icon-blue { background: #e7f6ef; }
 
 .section-title {
   font-size: 28rpx;
@@ -618,7 +618,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
   margin: 16rpx 24rpx 0;
   height: 88rpx;
   border-radius: 44rpx;
-  background: linear-gradient(135deg, #1a6dfa, #4d8ffc);
+  background: linear-gradient(135deg, #21a675, #5fd0a0);
   display: flex;
   align-items: center;
   justify-content: center;

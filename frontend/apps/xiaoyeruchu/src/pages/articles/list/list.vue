@@ -387,7 +387,7 @@ function formatTime(timeStr?: string) {
 .article-category-tag {
   font-size: 20rpx;
   color: $primary-color;
-  background: #e8f3ff;
+  background: $primary-light;
   border-radius: 6rpx;
   padding: 2rpx 12rpx;
 }

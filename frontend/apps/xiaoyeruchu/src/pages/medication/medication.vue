@@ -164,25 +164,25 @@ async function handleSearch() {
         <view class="upload-options">
           <view class="upload-option" @tap="pickFromAlbum">
             <view class="upload-icon-wrap">
-              <SvgIcon name="image" :size="28" color="#1a6dfa" />
+              <SvgIcon name="image" :size="28" color="#21a675" />
             </view>
             <text class="upload-label">相册</text>
           </view>
           <view class="upload-option" @tap="takePhoto">
             <view class="upload-icon-wrap">
-              <SvgIcon name="camera" :size="28" color="#1a6dfa" />
+              <SvgIcon name="camera" :size="28" color="#21a675" />
             </view>
             <text class="upload-label">拍照</text>
           </view>
           <view class="upload-option" @tap="pickFile">
             <view class="upload-icon-wrap">
-              <SvgIcon name="folder" :size="28" color="#1a6dfa" />
+              <SvgIcon name="folder" :size="28" color="#21a675" />
             </view>
             <text class="upload-label">本机文件</text>
           </view>
           <view class="upload-option" @tap="pickWechatFile">
             <view class="upload-icon-wrap">
-              <SvgIcon name="message-circle" :size="28" color="#1a6dfa" />
+              <SvgIcon name="message-circle" :size="28" color="#21a675" />
             </view>
             <text class="upload-label">微信文件</text>
           </view>
@@ -236,7 +236,7 @@ async function handleSearch() {
 
 /* Banner */
 .banner {
-  background: linear-gradient(135deg, #1a6dfa 0%, #4facfe 100%);
+  background: linear-gradient(135deg, #21a675 0%, #5fd0a0 100%);
   padding: 40rpx 32rpx 48rpx;
   position: relative;
   overflow: hidden;

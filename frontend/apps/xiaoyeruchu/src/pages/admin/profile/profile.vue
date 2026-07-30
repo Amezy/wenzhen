@@ -64,7 +64,7 @@ function getAdminName() {
         <view class="menu-item" @tap="handleAbout">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-blue">
-              <SvgIcon name="info" :size="20" color="#2563eb" />
+              <SvgIcon name="info" :size="20" color="#1a8a5f" />
             </view>
             <text class="menu-label">关于智益康</text>
           </view>
@@ -134,7 +134,7 @@ function getAdminName() {
 }
 
 .role-badge {
-  background: #e8f3ff;
+  background: $primary-light;
   border-radius: 20rpx;
   padding: 4rpx 20rpx;
   display: inline-flex;
@@ -204,7 +204,7 @@ function getAdminName() {
 }
 
 .menu-icon-blue {
-  background: #e8f3ff;
+  background: $primary-light;
 }
 
 .menu-icon {

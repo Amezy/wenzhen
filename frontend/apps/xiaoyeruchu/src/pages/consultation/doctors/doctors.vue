@@ -321,7 +321,7 @@ function getInitial(name: string) {
   width: 120rpx;
   height: 120rpx;
   border-radius: 60rpx;
-  border: 2rpx solid #e8f3ff;
+  border: 2rpx solid $primary-light;
 }
 
 .avatar-placeholder {

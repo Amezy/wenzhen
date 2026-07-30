@@ -116,7 +116,7 @@ const reportData = computed(() => {
 }
 
 .avatar-assistant {
-  background: #e8f3ff;
+  background: $primary-light;
   overflow: hidden;
 }
 

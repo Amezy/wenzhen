@@ -231,7 +231,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
   align-items: center;
   justify-content: space-between;
   padding: 40rpx 32rpx 24rpx;
-  background: linear-gradient(180deg, #e8f3ff 0%, $bg-color 100%);
+  background: linear-gradient(180deg, $primary-light 0%, $bg-color 100%);
 }
 
 .header-left {
@@ -331,7 +331,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .disease-tag {
-  background: #e8f3ff;
+  background: $primary-light;
   border-radius: 20rpx;
   padding: 6rpx 16rpx;
 }
@@ -372,7 +372,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .action-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #60a5fa 100%);
+  background: linear-gradient(135deg, #1a8a5f 0%, #60a5fa 100%);
 }
 
 .action-secondary {

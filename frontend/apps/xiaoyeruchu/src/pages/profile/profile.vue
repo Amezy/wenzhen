@@ -215,7 +215,7 @@ function handleLogout() {
         <view class="menu-item" @tap="handleAbout">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-blue">
-              <SvgIcon name="info" :size="careIcon(20)" color="#2563eb" />
+              <SvgIcon name="info" :size="careIcon(20)" color="#1a8a5f" />
             </view>
             <text class="menu-label">关于智益康</text>
           </view>
@@ -260,7 +260,7 @@ function handleLogout() {
 }
 
 .profile-card {
-  background: linear-gradient(180deg, #e8f3ff 0%, $white 60%);
+  background: linear-gradient(180deg, $primary-light 0%, $white 60%);
   padding: 48rpx;
   display: flex;
   align-items: center;
@@ -396,7 +396,7 @@ function handleLogout() {
 }
 
 .menu-icon-blue {
-  background: #e8f3ff;
+  background: $primary-light;
 }
 
 .menu-icon-purple {

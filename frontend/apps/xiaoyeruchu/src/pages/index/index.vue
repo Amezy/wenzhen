@@ -105,7 +105,7 @@ async function handleDeleteSession(sessionUid: string) {
           <view class="welcome-tips">
             <view class="tip-item">
               <view class="tip-icon-wrap">
-                <SvgIcon name="pill" :size="22" color="#1a6dfa"  />
+                <SvgIcon name="pill" :size="22" color="#21a675"  />
               </view>
               <view class="tip-text-wrap">
                 <text class="tip-title">用药咨询</text>
@@ -331,7 +331,7 @@ async function handleDeleteSession(sessionUid: string) {
   align-items: center;
   gap: 20rpx;
   padding: 28rpx 32rpx;
-  background: linear-gradient(135deg, #e8f3ff 0%, #f0f7ff 100%);
+  background: linear-gradient(135deg, $primary-light 0%, #eafaf3 100%);
   margin-bottom: 4rpx;
 }
 

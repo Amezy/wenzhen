@@ -394,7 +394,7 @@ function getInitial(name: string) {
   padding: 0 6px;
   transition: all 0.15s;
 
-  &:hover { background: #eef4ff; }
+  &:hover { background: #e7f6ef; }
 }
 
 .page-btn-active {

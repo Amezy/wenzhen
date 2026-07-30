@@ -216,7 +216,7 @@ function getMessageTime(msg: any) {
 
 /* Doctor intro section */
 .intro-section {
-  background: linear-gradient(180deg, #e8f3ff 0%, $bg-color 100%);
+  background: linear-gradient(180deg, $primary-light 0%, $bg-color 100%);
   padding: 40rpx 32rpx 24rpx;
 }
 
@@ -278,7 +278,7 @@ function getMessageTime(msg: any) {
 
 /* Welcome banner */
 .welcome-banner {
-  background: linear-gradient(135deg, #1a6dfa 0%, #4facfe 100%);
+  background: linear-gradient(135deg, #21a675 0%, #5fd0a0 100%);
   margin: 0 24rpx;
   padding: 28rpx 32rpx;
   border-radius: $radius-lg $radius-lg 0 0;

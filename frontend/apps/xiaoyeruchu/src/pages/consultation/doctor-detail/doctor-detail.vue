@@ -210,7 +210,7 @@ async function handleStartConsultation() {
 }
 
 .header-card {
-  background: linear-gradient(180deg, #e8f3ff 0%, $white 100%);
+  background: linear-gradient(180deg, $primary-light 0%, $white 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -262,7 +262,7 @@ async function handleStartConsultation() {
 .title-tag {
   font-size: $font-size-sm;
   color: $primary-color;
-  background: #e8f3ff;
+  background: $primary-light;
   padding: 6rpx 20rpx;
   border-radius: 20rpx;
 }
@@ -312,7 +312,7 @@ async function handleStartConsultation() {
 .info-tag {
   font-size: $font-size-xs;
   color: $primary-color;
-  background: #e8f3ff;
+  background: $primary-light;
   padding: 4rpx 16rpx;
   border-radius: 20rpx;
 }

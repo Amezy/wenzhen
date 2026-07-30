@@ -54,7 +54,7 @@ const statusMap: Record<string, string> = {
 
 const statusColors: Record<string, string> = {
   pending: '#f59e0b',
-  processing: '#3b82f6',
+  processing: '#21a675',
   resolved: '#22c55e',
   closed: '#94a3b8',
 }
@@ -541,7 +541,7 @@ function previewImage(url: string, list: string[]) {
 }
 
 .badge-category {
-  background: #eef4ff;
+  background: #e7f6ef;
 }
 
 .badge-category .badge-text {
@@ -586,7 +586,7 @@ function previewImage(url: string, list: string[]) {
   padding: 0 6px;
   transition: all 0.15s;
 
-  &:hover { background: #eef4ff; }
+  &:hover { background: #e7f6ef; }
 }
 
 .page-btn-active {

@@ -445,7 +445,7 @@ function scrollDown() {
 }
 .vo-cut-t {
   font-size: 24rpx; color: $primary-color;
-  padding: 8rpx 28rpx; background: #e8f3ff; border-radius: 28rpx;
+  padding: 8rpx 28rpx; background: $primary-light; border-radius: 28rpx;
 }
 
 .vo-btns {

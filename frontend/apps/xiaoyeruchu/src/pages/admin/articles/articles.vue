@@ -560,7 +560,7 @@ function resolveUrl(url: string) {
               <view class="section-header">
                 <text class="section-label">正文</text>
                 <view :class="['insert-image-btn', uploadingImage ? 'insert-image-btn-disabled' : '']" @tap="handleInsertImage">
-                  <SvgIcon name="image" :size="12" color="#1a6dfa" />
+                  <SvgIcon name="image" :size="12" color="#21a675" />
                   <text class="insert-image-text">{{ uploadingImage ? '上传中...' : '插入图片' }}</text>
                 </view>
               </view>
@@ -837,7 +837,7 @@ function resolveUrl(url: string) {
 .category-tag {
   font-size: 11px;
   color: $primary-color;
-  background: #eef4ff;
+  background: #e7f6ef;
   border-radius: 4px;
   padding: 1px 8px;
   white-space: nowrap;
@@ -899,7 +899,7 @@ function resolveUrl(url: string) {
   padding: 0 6px;
   transition: all 0.15s;
 
-  &:hover { background: #eef4ff; }
+  &:hover { background: #e7f6ef; }
 }
 
 .page-btn-active {
@@ -1124,7 +1124,7 @@ function resolveUrl(url: string) {
   gap: 4px;
   padding: 4px 12px;
   border-radius: 8px;
-  background: #eef4ff;
+  background: #e7f6ef;
   cursor: pointer;
   transition: background 0.15s;
 

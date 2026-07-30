@@ -103,7 +103,7 @@ function handleConfirm() {
   width: 68rpx;
   height: 68rpx;
   border-radius: 50%;
-  background: #e8f3ff;
+  background: $primary-light;
   display: flex;
   align-items: center;
   justify-content: center;

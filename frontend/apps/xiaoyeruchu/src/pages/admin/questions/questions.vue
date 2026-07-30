@@ -499,7 +499,7 @@ function formatTime(timeStr?: string) {
   align-items: center;
   gap: 14px;
   padding: 10px 20px;
-  background: #eef4ff;
+  background: #e7f6ef;
   border-bottom: 1px solid #d4e4ff;
 }
 
@@ -721,7 +721,7 @@ function formatTime(timeStr?: string) {
   padding: 0 6px;
   transition: all 0.15s;
 
-  &:hover { background: #eef4ff; }
+  &:hover { background: #e7f6ef; }
 }
 
 .page-btn-active {

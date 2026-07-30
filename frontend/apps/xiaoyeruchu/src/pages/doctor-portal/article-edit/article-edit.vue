@@ -445,7 +445,7 @@ function handleDelete() {
 .insert-image-btn {
   padding: 6rpx 20rpx;
   border-radius: 24rpx;
-  background: #e8f3ff;
+  background: $primary-light;
 
   &:active {
     opacity: 0.85;

@@ -38,7 +38,7 @@ defineProps<{
   width: 72rpx;
   height: 72rpx;
   border-radius: 50%;
-  background: #e8f3ff;
+  background: $primary-light;
   overflow: hidden;
   flex-shrink: 0;
 }

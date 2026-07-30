@@ -30,7 +30,7 @@ const statusMap: Record<string, string> = {
 
 const statusColorMap: Record<string, string> = {
   pending: '#f59e0b',
-  processing: '#3b82f6',
+  processing: '#21a675',
   resolved: '#22c55e',
   closed: '#94a3b8',
 }
@@ -276,7 +276,7 @@ function loadMore() {
 }
 
 .card-category {
-  background: #eef4ff;
+  background: #e7f6ef;
   border-radius: 8rpx;
   padding: 4rpx 16rpx;
 }

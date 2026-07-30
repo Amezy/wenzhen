@@ -283,7 +283,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
                 <text class="session-count">共 {{ session.message_count }} 条消息</text>
                 <view class="session-arrow-wrap">
                   <text class="session-arrow">查看详情</text>
-                  <SvgIcon name="chevron-right" :size="14" color="#1a6dfa"  />
+                  <SvgIcon name="chevron-right" :size="14" color="#21a675"  />
                 </view>
               </view>
             </view>
@@ -461,7 +461,7 @@ function parseDiseases(raw: string | null | undefined): string[] {
 }
 
 .disease-tag {
-  background: #e8f3ff;
+  background: $primary-light;
   border-radius: 20rpx;
   padding: 4rpx 16rpx;
 }
