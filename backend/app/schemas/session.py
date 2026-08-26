@@ -53,8 +53,10 @@ class DoctorConsultationSessionResponse(BaseModel):
     last_message_at: datetime | None = None
     last_message: str | None = None
     created_at: datetime
+    patient_id: int | None = None
     patient_nickname: str = ""
     patient_avatar: str | None = None
+    has_unread: bool = False
 
 
 class DoctorConsultationSessionListResponse(BaseModel):

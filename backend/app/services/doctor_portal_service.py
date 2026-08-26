@@ -90,6 +90,17 @@ async def get_consultations(
         .scalar_subquery()
         .label("last_message")
     )
+    # 最后一条消息的 role：为 'user' 说明是患者最新发言、待医生回复（红点提示）
+    LastRole = aliased(Message)
+    last_role_subq = (
+        select(LastRole.role)
+        .where(LastRole.session_id == Session.id)
+        .order_by(LastRole.created_at.desc())
+        .limit(1)
+        .correlate(Session)
+        .scalar_subquery()
+        .label("last_role")
+    )
 
     # 用相关子查询取患者信息，避免 aliased outerjoin 与多租户全局过滤冲突
     # （with_loader_criteria 会把条件写成基础表名 users.tenant，而 FROM 里是别名 users_1）
@@ -117,6 +128,7 @@ async def get_consultations(
             patient_nickname_subq,
             patient_avatar_subq,
             last_msg_subq,
+            last_role_subq,
         )
         .where(*base_filter)
         .order_by(
@@ -131,7 +143,7 @@ async def get_consultations(
     rows = result.all()
 
     items = []
-    for session, patient_nickname, patient_avatar, last_message in rows:
+    for session, patient_nickname, patient_avatar, last_message, last_role in rows:
         items.append({
             "id": session.id,
             "session_uid": session.session_uid,
@@ -143,6 +155,7 @@ async def get_consultations(
             "patient_id": session.user_id,
             "patient_nickname": patient_nickname or "",
             "patient_avatar": patient_avatar,
+            "has_unread": last_role == "user",  # 患者是最后发言者 → 待医生回复
         })
     return items, total
 

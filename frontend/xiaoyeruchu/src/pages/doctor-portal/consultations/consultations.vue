@@ -13,6 +13,7 @@ interface ConsultationItem {
   id: number
   session_uid: string
   patient_id?: number
+  has_unread?: boolean
   patient_nickname: string
   patient_avatar?: string
   last_message?: string
@@ -164,6 +165,7 @@ function getInitial(name: string) {
       >
         <!-- Avatar -->
         <view class="avatar-wrap">
+          <view v-if="item.has_unread" class="unread-dot"></view>
           <image
             v-if="item.patient_avatar"
             class="avatar-img"
@@ -322,6 +324,17 @@ function getInitial(name: string) {
 .avatar-wrap {
   flex-shrink: 0;
   position: relative;
+}
+.unread-dot {
+  position: absolute;
+  top: -4rpx;
+  right: -4rpx;
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  background: #ee0a24;
+  border: 3rpx solid #fff;
+  z-index: 2;
 }
 
 .avatar-img {
