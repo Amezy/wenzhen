@@ -206,6 +206,38 @@
       }
     },
     {
+      "path": "pages/doctor-portal/medical-record-edit/medical-record-edit",
+      "style": {
+        "navigationBarTitleText": "写病历",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/doctor-portal/medical-records/medical-records",
+      "style": {
+        "navigationBarTitleText": "病历",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/medical-record/list/list",
+      "style": {
+        "navigationBarTitleText": "我的病历",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/medical-record/view/view",
+      "style": {
+        "navigationBarTitleText": "病历",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
       "path": "pages/doctor-portal/profile/profile",
       "style": {
         "navigationBarTitleText": "我的",

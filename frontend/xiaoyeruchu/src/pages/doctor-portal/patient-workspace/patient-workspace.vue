@@ -62,7 +62,12 @@ function goReminderOnly() {
 }
 
 function goRecord() {
-  uni.showToast({ title: '病历功能敬请期待', icon: 'none' })
+  if (!ensurePatient()) return
+  const params = new URLSearchParams({
+    patientId: String(patientId.value),
+    patientName: nickname.value,
+  }).toString()
+  uni.navigateTo({ url: '/pages/doctor-portal/medical-records/medical-records?' + params })
 }
 </script>
 
@@ -92,8 +97,8 @@ function goRecord() {
 
       <view class="menu-card" @tap="goRecord">
         <view class="icon-wrap orange"><SvgIcon name="pen-line" :size="26" color="#f59e0b" /></view>
-        <text class="menu-title">写病历</text>
-        <text class="menu-sub">敬请期待</text>
+        <text class="menu-title">病历</text>
+        <text class="menu-sub">书写 · 查看历史</text>
       </view>
 
       <view class="menu-card" @tap="goExam">

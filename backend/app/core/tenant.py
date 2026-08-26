@@ -44,6 +44,7 @@ def install_tenant_events() -> None:
         ExamReminder,
         Feedback,
         FormTemplate,
+        MedicalRecord,
         HealthProfile,
         LLMConfig,
         LLMUsageLog,
@@ -67,6 +68,7 @@ def install_tenant_events() -> None:
         LLMUsageLog,
         ExamReminder,
         FormTemplate,
+        MedicalRecord,
     ]
 
     @event.listens_for(Session, "do_orm_execute")

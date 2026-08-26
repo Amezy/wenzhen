@@ -98,6 +98,10 @@ function handleExamReminders() {
   uni.navigateTo({ url: '/pages/exam-reminder/list/list' })
 }
 
+function handleMedicalRecords() {
+  uni.navigateTo({ url: '/pages/medical-record/list/list' })
+}
+
 const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
 
 function handleToggleCareMode() {
@@ -186,6 +190,17 @@ function handleLogout() {
               <SvgIcon name="trash-2" :size="careIcon(20)" color="#e53935" />
             </view>
             <text class="menu-label">清除所有对话</text>
+          </view>
+          <text class="menu-arrow">›</text>
+        </view>
+
+        <!-- Medical Records -->
+        <view class="menu-item" @tap="handleMedicalRecords">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-green">
+              <SvgIcon name="clipboard-list" :size="careIcon(20)" color="#21a675" />
+            </view>
+            <text class="menu-label">我的病历</text>
           </view>
           <text class="menu-arrow">›</text>
         </view>
