@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
@@ -11,6 +12,15 @@ from app.models.user import User
 _ALLOWED_STATUS = {"pending", "done", "cancelled"}
 
 
+def _loads(s: str | None):
+    if not s:
+        return None
+    try:
+        return json.loads(s)
+    except (ValueError, TypeError):
+        return None
+
+
 def _to_dict(r: ExamReminder, patient_nickname: str | None = None, doctor_nickname: str | None = None) -> dict:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     return {
@@ -22,6 +32,9 @@ def _to_dict(r: ExamReminder, patient_nickname: str | None = None, doctor_nickna
         "remind_at": r.remind_at,
         "status": r.status,
         "is_due": r.status == "pending" and r.remind_at is not None and r.remind_at <= now,
+        "template_id": r.template_id,
+        "form_data": _loads(r.form_data),
+        "attachments": _loads(r.attachments),
         "patient_nickname": patient_nickname,
         "doctor_nickname": doctor_nickname,
         "created_at": r.created_at,
@@ -39,6 +52,9 @@ async def create_reminder(db: AsyncSession, doctor_id: int, data: "ExamReminderC
         doctor_id=doctor_id,
         exam_name=data.exam_name,
         exam_info=data.exam_info,
+        template_id=data.template_id,
+        form_data=json.dumps(data.form_data, ensure_ascii=False) if data.form_data is not None else None,
+        attachments=json.dumps(data.attachments, ensure_ascii=False) if data.attachments else None,
         remind_at=data.remind_at.replace(tzinfo=None) if data.remind_at.tzinfo else data.remind_at,
         status="pending",
     )
@@ -103,6 +119,10 @@ async def update_reminder(db: AsyncSession, reminder_id: int, doctor_id: int, da
         if data.status not in _ALLOWED_STATUS:
             raise ForbiddenError("非法状态")
         r.status = data.status
+    if data.form_data is not None:
+        r.form_data = json.dumps(data.form_data, ensure_ascii=False)
+    if data.attachments is not None:
+        r.attachments = json.dumps(data.attachments, ensure_ascii=False)
     await db.commit()
     await db.refresh(r)
     return _to_dict(r)

@@ -10,5 +10,6 @@ from app.models.feedback import Feedback
 from app.models.llm_config import LLMConfig
 from app.models.llm_usage_log import LLMUsageLog
 from app.models.exam_reminder import ExamReminder
+from app.models.form_template import FormTemplate
 
-__all__ = ["Tenant", "User", "Session", "Message", "HealthProfile", "DoctorProfile", "Article", "ArticleLike", "SuggestedQuestion", "Feedback", "LLMConfig", "LLMUsageLog", "ExamReminder"]
+__all__ = ["Tenant", "User", "Session", "Message", "HealthProfile", "DoctorProfile", "Article", "ArticleLike", "SuggestedQuestion", "Feedback", "LLMConfig", "LLMUsageLog", "ExamReminder", "FormTemplate"]
