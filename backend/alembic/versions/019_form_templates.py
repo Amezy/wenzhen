@@ -75,9 +75,10 @@ def upgrade() -> None:
         ]
     }
     for tenant in ("zhiyikang", "xiaoyeruchu"):
+        # 注意：schema 是 MySQL 保留字，必须用反引号包裹
         op.execute(
             sa.text(
-                "INSERT INTO form_templates (tenant, name, department, render_type, schema, description, is_active, sort_order) "
+                "INSERT INTO form_templates (tenant, name, department, render_type, `schema`, description, is_active, sort_order) "
                 "VALUES (:t, :n, :d, :r, :s, :desc, 1, :o)"
             ).bindparams(
                 t=tenant, n="牙周组织检查表", d="口腔科", r="perio",
@@ -87,7 +88,7 @@ def upgrade() -> None:
         )
         op.execute(
             sa.text(
-                "INSERT INTO form_templates (tenant, name, department, render_type, schema, description, is_active, sort_order) "
+                "INSERT INTO form_templates (tenant, name, department, render_type, `schema`, description, is_active, sort_order) "
                 "VALUES (:t, :n, :d, :r, :s, :desc, 1, :o)"
             ).bindparams(
                 t=tenant, n="通用检查单", d=None, r="fields",

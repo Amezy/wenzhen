@@ -3,12 +3,19 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import SvgIcon from '@shared/components/SvgIcon.vue'
 import { useUserStore } from '@shared/stores/user'
+import { API_BASE_URL } from '@shared/utils/constants'
 import { getConsultations } from '@shared/api/doctor-portal'
+import PerioChart from '@shared/components/PerioChart.vue'
 import {
   createExamReminder,
   getDoctorExamReminders,
   deleteExamReminder,
+  getFormTemplates,
+  getFormTemplate,
+  uploadExamScan,
   type ExamReminder,
+  type FormTemplateSummary,
+  type FormTemplateDetail,
 } from '@shared/api/exam-reminder'
 
 const userStore = useUserStore()
@@ -25,15 +32,71 @@ const remindDate = ref('')
 const remindTime = ref('09:00')
 const submitting = ref(false)
 
+// 检查表模板 / 填写数据 / 拍照存档
+const templates = ref<FormTemplateSummary[]>([])
+const templateIndex = ref(-1)
+const activeTemplate = ref<FormTemplateDetail | null>(null)
+const formData = ref<Record<string, any>>({})
+const attachments = ref<string[]>([])
+
 const patientLabels = computed(() => patients.value.map((p) => p.nickname || `患者#${p.id}`))
+const templateLabels = computed(() => ['不使用检查表', ...templates.value.map((t) => t.name)])
 
 onShow(async () => {
   if (!userStore.isLoggedIn) {
     uni.reLaunch({ url: '/pages/login/login' })
     return
   }
-  await Promise.all([loadReminders(), loadPatients()])
+  await Promise.all([loadReminders(), loadPatients(), loadTemplates()])
 })
+
+async function loadTemplates() {
+  try {
+    const res = await getFormTemplates()
+    templates.value = res.items
+  } catch {
+    // 无模板不阻塞
+  }
+}
+
+async function onTemplateChange(e: any) {
+  const idx = Number(e.detail.value)
+  templateIndex.value = idx
+  formData.value = {}
+  activeTemplate.value = null
+  if (idx <= 0) return
+  const tpl = templates.value[idx - 1]
+  try {
+    activeTemplate.value = await getFormTemplate(tpl.id)
+    if (!examName.value.trim()) examName.value = tpl.name
+  } catch {
+    uni.showToast({ title: '加载模板失败', icon: 'none' })
+  }
+}
+
+async function chooseScan() {
+  uni.chooseImage({
+    count: 9 - attachments.value.length,
+    success: async (res) => {
+      for (const p of res.tempFilePaths) {
+        try {
+          const r = await uploadExamScan(p)
+          attachments.value.push(r.url)
+        } catch (e: any) {
+          uni.showToast({ title: e?.message || '上传失败', icon: 'none' })
+        }
+      }
+    },
+  })
+}
+
+function removeScan(i: number) {
+  attachments.value.splice(i, 1)
+}
+
+function fullUrl(u: string): string {
+  return u.startsWith('http') ? u : `${API_BASE_URL}${u}`
+}
 
 async function loadReminders() {
   loading.value = true
@@ -79,11 +142,15 @@ async function submit() {
 
   submitting.value = true
   try {
+    const tplId = templateIndex.value > 0 ? templates.value[templateIndex.value - 1].id : undefined
     await createExamReminder({
       patient_id: patients.value[patientIndex.value].id,
       exam_name: examName.value.trim(),
       exam_info: examInfo.value.trim() || undefined,
       remind_at: `${remindDate.value}T${remindTime.value}:00`,
+      template_id: tplId,
+      form_data: Object.keys(formData.value).length ? formData.value : undefined,
+      attachments: attachments.value.length ? attachments.value : undefined,
     })
     uni.showToast({ title: '已创建提醒', icon: 'success' })
     showForm.value = false
@@ -92,6 +159,10 @@ async function submit() {
     examInfo.value = ''
     remindDate.value = ''
     remindTime.value = '09:00'
+    templateIndex.value = -1
+    activeTemplate.value = null
+    formData.value = {}
+    attachments.value = []
     await loadReminders()
   } catch (e: any) {
     uni.showToast({ title: e?.message || '创建失败', icon: 'none' })
@@ -163,6 +234,37 @@ function onDelete(r: ExamReminder) {
         <text class="label">检查信息 / 医嘱（选填）</text>
         <textarea class="textarea" v-model="examInfo" placeholder="上次结果、注意事项等" />
 
+        <text class="label">检查表（选填）</text>
+        <picker :range="templateLabels" @change="onTemplateChange">
+          <view class="picker-val">{{ templateIndex >= 0 ? templateLabels[templateIndex] : '选择检查表' }}</view>
+        </picker>
+
+        <!-- 通用字段表单 -->
+        <block v-if="activeTemplate && activeTemplate.render_type === 'fields'">
+          <view v-for="f in (activeTemplate.schema.fields || [])" :key="f.key" class="tpl-field">
+            <text class="label">{{ f.label }}{{ f.required ? ' *' : '' }}</text>
+            <textarea v-if="f.type === 'textarea'" class="textarea" v-model="formData[f.key]" :placeholder="f.label" />
+            <input v-else class="input" :type="f.type === 'number' ? 'number' : 'text'" v-model="formData[f.key]" :placeholder="f.label" />
+          </view>
+        </block>
+
+        <!-- 牙周组织网格 -->
+        <view v-if="activeTemplate && activeTemplate.render_type === 'perio'" class="perio-wrap">
+          <PerioChart :schema="activeTemplate.schema" v-model="formData" />
+        </view>
+
+        <text class="label">拍照存档（选填）</text>
+        <view class="scan-list">
+          <view v-for="(u, i) in attachments" :key="i" class="scan-item">
+            <image class="scan-img" :src="fullUrl(u)" mode="aspectFill" />
+            <text class="scan-del" @click="removeScan(i)">×</text>
+          </view>
+          <view v-if="attachments.length < 9" class="scan-add" @click="chooseScan">
+            <SvgIcon name="camera" :size="28" color="#21a675" />
+            <text class="scan-add-text">拍照/相册</text>
+          </view>
+        </view>
+
         <text class="label">提醒时间</text>
         <view class="row">
           <picker mode="date" :value="remindDate" @change="(e:any) => remindDate = e.detail.value">
@@ -214,6 +316,15 @@ function onDelete(r: ExamReminder) {
 .row { display: flex; gap: 20rpx; }
 .input { background: #f5f6fa; border-radius: 12rpx; padding: 20rpx; font-size: 28rpx; }
 .textarea { background: #f5f6fa; border-radius: 12rpx; padding: 20rpx; font-size: 28rpx; width: 100%; height: 140rpx; box-sizing: border-box; }
+.tpl-field { }
+.perio-wrap { margin-top: 16rpx; padding: 20rpx; background: #fafbfc; border-radius: 12rpx; }
+.scan-list { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 8rpx; }
+.scan-item { position: relative; width: 140rpx; height: 140rpx; }
+.scan-img { width: 140rpx; height: 140rpx; border-radius: 12rpx; }
+.scan-del { position: absolute; top: -10rpx; right: -10rpx; width: 36rpx; height: 36rpx; line-height: 32rpx; text-align: center; background: #ee0a24; color: #fff; border-radius: 50%; font-size: 28rpx; }
+.scan-add { width: 140rpx; height: 140rpx; border: 2rpx dashed #21a675; border-radius: 12rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.scan-add-text { font-size: 22rpx; color: #21a675; margin-top: 6rpx; }
+.sheet { max-height: 85vh; overflow-y: auto; }
 .submit { margin-top: 32rpx; height: 88rpx; border-radius: 44rpx; background: #21a675; display: flex; align-items: center; justify-content: center; }
 .submit.disabled { opacity: 0.6; }
 .submit-text { color: #fff; font-size: 30rpx; }
