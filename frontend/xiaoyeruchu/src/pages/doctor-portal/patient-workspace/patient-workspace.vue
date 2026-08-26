@@ -36,24 +36,32 @@ function ensurePatient(): boolean {
   return true
 }
 
+// 手工拼 query（小程序运行环境无 URLSearchParams）
+function q(obj: Record<string, string | number | undefined | null>): string {
+  return Object.entries(obj)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .join('&')
+}
+
 function goChat() {
   if (!ensureSession()) return
-  const params = new URLSearchParams({
+  const url = '/pages/doctor-portal/consultation-detail/consultation-detail?' + q({
     sessionUid: sessionUid.value,
     nickname: nickname.value,
     patientAvatar: patientAvatar.value,
-    patientId: String(patientId.value || ''),
-  }).toString()
-  uni.navigateTo({ url: '/pages/doctor-portal/consultation-detail/consultation-detail?' + params })
+    patientId: patientId.value || '',
+  })
+  uni.navigateTo({ url })
 }
 
 function goExam() {
   if (!ensurePatient()) return
-  const params = new URLSearchParams({
-    patientId: String(patientId.value),
+  const url = '/pages/doctor-portal/exam-reminders/exam-reminders?' + q({
+    patientId: patientId.value,
     patientName: nickname.value,
-  }).toString()
-  uni.navigateTo({ url: '/pages/doctor-portal/exam-reminders/exam-reminders?' + params })
+  })
+  uni.navigateTo({ url })
 }
 
 function goReminderOnly() {
@@ -63,11 +71,11 @@ function goReminderOnly() {
 
 function goRecord() {
   if (!ensurePatient()) return
-  const params = new URLSearchParams({
-    patientId: String(patientId.value),
+  const url = '/pages/doctor-portal/medical-records/medical-records?' + q({
+    patientId: patientId.value,
     patientName: nickname.value,
-  }).toString()
-  uni.navigateTo({ url: '/pages/doctor-portal/medical-records/medical-records?' + params })
+  })
+  uni.navigateTo({ url })
 }
 </script>
 
