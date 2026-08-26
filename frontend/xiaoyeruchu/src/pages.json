@@ -198,6 +198,14 @@
       }
     },
     {
+      "path": "pages/doctor-portal/patient-workspace/patient-workspace",
+      "style": {
+        "navigationBarTitleText": "患者工作台",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
       "path": "pages/doctor-portal/profile/profile",
       "style": {
         "navigationBarTitleText": "我的",

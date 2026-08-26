@@ -85,7 +85,7 @@ async function loadMore() {
 
 function navigateToDetail(item: ConsultationItem) {
   uni.navigateTo({
-    url: `/pages/doctor-portal/consultation-detail/consultation-detail?sessionUid=${item.session_uid}&nickname=${encodeURIComponent(item.patient_nickname)}&patientAvatar=${encodeURIComponent(item.patient_avatar || '')}&patientId=${item.patient_id || ''}`,
+    url: `/pages/doctor-portal/patient-workspace/patient-workspace?sessionUid=${item.session_uid}&nickname=${encodeURIComponent(item.patient_nickname)}&patientAvatar=${encodeURIComponent(item.patient_avatar || '')}&patientId=${item.patient_id || ''}`,
   })
 }
 
