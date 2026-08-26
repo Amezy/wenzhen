@@ -1,6 +1,6 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, String, Text
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -8,11 +8,14 @@ from app.core.database import Base
 
 class DoctorProfile(Base):
     __tablename__ = "doctor_profiles"
+    __table_args__ = (
+        UniqueConstraint("tenant", "phone", name="ix_doctor_profiles_tenant_phone"),
+    )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     tenant: Mapped[str] = mapped_column(String(32), nullable=False, server_default="zhiyikang", index=True)
     user_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("users.id"), unique=True, nullable=True)
-    phone: Mapped[str | None] = mapped_column(String(20), unique=True, nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)  # 唯一性由 (tenant, phone) 复合约束保证
     nickname: Mapped[str] = mapped_column(String(128), default="")
     gender: Mapped[str | None] = mapped_column(String(10), nullable=True)
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)

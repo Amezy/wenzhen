@@ -75,6 +75,19 @@ function closeTooth() {
 }
 
 const activeRec = computed(() => (activeToothKey.value ? data.value[activeToothKey.value] : null))
+
+// 总览取值
+function getToothMetric(idx: number, tooth: number, key: string): string {
+  const r = data.value[toothKey(currentArch.value.key, idx, tooth)]
+  const v = r?.[key]
+  return v === '' || v == null ? '—' : String(v)
+}
+function getSiteMetric(idx: number, tooth: number, sideKey: string, siteIdx: number, metricKey: string, asBool = false): any {
+  const r = data.value[toothKey(currentArch.value.key, idx, tooth)]
+  const v = r?.[sideKey]?.[siteIdx]?.[metricKey]
+  if (asBool) return !!v
+  return v === '' || v == null ? '' : String(v)
+}
 </script>
 
 <template>
@@ -99,6 +112,41 @@ const activeRec = computed(() => (activeToothKey.value ? data.value[activeToothK
       </view>
     </view>
     <text class="hint">点击牙位录入探诊数据（绿色=已填）</text>
+
+    <!-- 完整表格总览：牙位为列，指标为行，横向滚动 -->
+    <view class="summary">
+      <view class="summary-head">
+        <text class="summary-title">{{ currentArch.label }} 总览</text>
+        <text class="summary-sub">左右滑动查看全口</text>
+      </view>
+      <scroll-view scroll-x class="summary-scroll">
+        <view class="summary-table">
+          <!-- 表头：牙位号 -->
+          <view class="sum-row">
+            <view class="sum-label">牙位</view>
+            <view v-for="(tooth, idx) in currentArch.teeth" :key="'h'+idx" class="sum-cell head">{{ tooth }}</view>
+          </view>
+          <!-- 全牙指标（MOB/FURC） -->
+          <view v-for="tm in schema.tooth_metrics" :key="tm.key" class="sum-row">
+            <view class="sum-label">{{ tm.key }}</view>
+            <view v-for="(tooth, idx) in currentArch.teeth" :key="tm.key+idx" class="sum-cell">
+              {{ getToothMetric(idx, tooth, tm.key) }}
+            </view>
+          </view>
+          <!-- 各侧×各位点×各指标 -->
+          <block v-for="s in schema.sides" :key="s.key">
+            <view v-for="siteIdx in schema.sites_per_side" :key="s.key+siteIdx" class="sum-row side-sep">
+              <view class="sum-label side">{{ s.label[0] }}{{ siteIdx }}</view>
+              <view v-for="(tooth, idx) in currentArch.teeth" :key="s.key+siteIdx+idx" class="sum-cell tiny">
+                <text class="tiny-pd">{{ getSiteMetric(idx, tooth, s.key, siteIdx - 1, 'PD') }}</text>
+                <text class="tiny-bop" :class="{ active: getSiteMetric(idx, tooth, s.key, siteIdx - 1, 'BOP', true) }">·</text>
+              </view>
+            </view>
+          </block>
+        </view>
+      </scroll-view>
+      <text class="legend">格子内=PD 值 · 红点=BOP 阳性 · 点上方牙位编辑详细</text>
+    </view>
 
     <!-- 单颗牙录入面板 -->
     <view v-if="activeToothKey" class="mask" @click="closeTooth">
@@ -151,6 +199,24 @@ const activeRec = computed(() => (activeToothKey.value ? data.value[activeToothK
 .tooth.filled { background: #e7f6ef; border-color: #21a675; }
 .tooth-num { font-size: 26rpx; color: #333; }
 .hint { display: block; margin-top: 16rpx; font-size: 22rpx; color: #999; }
+
+.summary { margin-top: 28rpx; }
+.summary-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12rpx; }
+.summary-title { font-size: 26rpx; font-weight: 600; color: #333; }
+.summary-sub { font-size: 20rpx; color: #999; }
+.summary-scroll { width: 100%; border: 2rpx solid #eee; border-radius: 8rpx; }
+.summary-table { display: inline-block; }
+.sum-row { display: flex; }
+.sum-row.side-sep { border-top: 2rpx dashed #f0f0f0; }
+.sum-label { width: 72rpx; min-width: 72rpx; padding: 8rpx 0; text-align: center; font-size: 20rpx; color: #666; background: #fafafa; border-right: 2rpx solid #eee; }
+.sum-label.side { color: #21a675; }
+.sum-cell { width: 56rpx; min-width: 56rpx; padding: 8rpx 0; text-align: center; font-size: 20rpx; color: #333; border-right: 2rpx solid #f5f5f5; }
+.sum-cell.head { font-weight: 600; background: #f5f6fa; }
+.sum-cell.tiny { display: flex; align-items: center; justify-content: center; gap: 2rpx; }
+.tiny-pd { font-size: 20rpx; color: #333; }
+.tiny-bop { font-size: 20rpx; color: transparent; }
+.tiny-bop.active { color: #ee0a24; font-weight: 700; }
+.legend { display: block; margin-top: 10rpx; font-size: 20rpx; color: #999; }
 
 .mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; z-index: 200; }
 .panel { width: 100%; max-height: 80vh; background: #fff; border-radius: 24rpx 24rpx 0 0; display: flex; flex-direction: column; }
