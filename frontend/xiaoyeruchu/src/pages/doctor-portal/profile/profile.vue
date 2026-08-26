@@ -27,6 +27,10 @@ function handleLogout() {
   })
 }
 
+function goExamReminders() {
+  uni.navigateTo({ url: '/pages/doctor-portal/exam-reminders/exam-reminders' })
+}
+
 function handleAbout() {
   uni.showModal({
     title: '关于智益康',
@@ -74,6 +78,17 @@ function getAvatarUrl() {
       <text class="section-title">功能</text>
 
       <view class="menu-list">
+        <view class="menu-item" @tap="goExamReminders">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-blue">
+              <SvgIcon name="clipboard-list" :size="20" color="#1a8a5f" />
+            </view>
+            <text class="menu-label">检查提醒</text>
+          </view>
+          <view class="menu-right">
+            <text class="menu-arrow">›</text>
+          </view>
+        </view>
         <view class="menu-item" @tap="handleAbout">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-blue">

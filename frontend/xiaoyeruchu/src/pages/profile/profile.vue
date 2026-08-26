@@ -94,6 +94,10 @@ function handleFeedback() {
   uni.navigateTo({ url: '/pages/feedback/list/list' })
 }
 
+function handleExamReminders() {
+  uni.navigateTo({ url: '/pages/exam-reminder/list/list' })
+}
+
 const careIcon = (normal: number) => userStore.careMode ? Math.round(normal * 1.35) : normal
 
 function handleToggleCareMode() {
@@ -182,6 +186,17 @@ function handleLogout() {
               <SvgIcon name="trash-2" :size="careIcon(20)" color="#e53935" />
             </view>
             <text class="menu-label">清除所有对话</text>
+          </view>
+          <text class="menu-arrow">›</text>
+        </view>
+
+        <!-- Exam Reminders -->
+        <view class="menu-item" @tap="handleExamReminders">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-green">
+              <SvgIcon name="clipboard-list" :size="careIcon(20)" color="#21a675" />
+            </view>
+            <text class="menu-label">检查提醒</text>
           </view>
           <text class="menu-arrow">›</text>
         </view>

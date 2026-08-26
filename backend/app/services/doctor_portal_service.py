@@ -122,6 +122,7 @@ async def get_consultations(
             "last_message_at": session.last_message_at,
             "last_message": last_message,
             "created_at": session.created_at,
+            "patient_id": session.user_id,
             "patient_nickname": patient_nickname or "",
             "patient_avatar": patient_avatar,
         })

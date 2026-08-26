@@ -206,6 +206,23 @@
       }
     },
     {
+      "path": "pages/doctor-portal/exam-reminders/exam-reminders",
+      "style": {
+        "navigationBarTitleText": "检查提醒",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/exam-reminder/list/list",
+      "style": {
+        "navigationBarTitleText": "检查提醒",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
       "path": "pages/articles/list/list",
       "style": {
         "navigationBarTitleText": "健康科普",
