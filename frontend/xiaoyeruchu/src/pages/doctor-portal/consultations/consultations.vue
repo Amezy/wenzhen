@@ -12,6 +12,7 @@ const userStore = useUserStore()
 interface ConsultationItem {
   id: number
   session_uid: string
+  patient_id?: number
   patient_nickname: string
   patient_avatar?: string
   last_message?: string
@@ -84,7 +85,7 @@ async function loadMore() {
 
 function navigateToDetail(item: ConsultationItem) {
   uni.navigateTo({
-    url: `/pages/doctor-portal/consultation-detail/consultation-detail?sessionUid=${item.session_uid}&nickname=${encodeURIComponent(item.patient_nickname)}&patientAvatar=${encodeURIComponent(item.patient_avatar || '')}`,
+    url: `/pages/doctor-portal/consultation-detail/consultation-detail?sessionUid=${item.session_uid}&nickname=${encodeURIComponent(item.patient_nickname)}&patientAvatar=${encodeURIComponent(item.patient_avatar || '')}&patientId=${item.patient_id || ''}`,
   })
 }
 

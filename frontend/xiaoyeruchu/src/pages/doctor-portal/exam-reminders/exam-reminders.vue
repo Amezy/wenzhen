@@ -42,12 +42,32 @@ const attachments = ref<string[]>([])
 const patientLabels = computed(() => patients.value.map((p) => p.nickname || `患者#${p.id}`))
 const templateLabels = computed(() => ['不使用检查表', ...templates.value.map((t) => t.name)])
 
+let entered = false
 onShow(async () => {
   if (!userStore.isLoggedIn) {
     uni.reLaunch({ url: '/pages/login/login' })
     return
   }
   await Promise.all([loadReminders(), loadPatients(), loadTemplates()])
+
+  // 从问诊详情带患者进来：自动打开表单并预选该患者
+  if (entered) return
+  entered = true
+  const pages = getCurrentPages()
+  const opts = (pages[pages.length - 1] as any)?.options || {}
+  if (opts.patientId) {
+    const pid = Number(opts.patientId)
+    const idx = patients.value.findIndex((p) => p.id === pid)
+    if (idx >= 0) {
+      patientIndex.value = idx
+    } else {
+      // 该患者不在问诊列表（如仅有 AI 会话），临时补入下拉
+      const name = opts.patientName ? decodeURIComponent(opts.patientName) : `患者#${pid}`
+      patients.value.unshift({ id: pid, nickname: name })
+      patientIndex.value = 0
+    }
+    showForm.value = true
+  }
 })
 
 async function loadTemplates() {

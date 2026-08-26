@@ -6,6 +6,7 @@ import { formatMessageTime } from '@shared/utils/format'
 import { API_BASE_URL } from '@shared/utils/constants'
 import MessageBubble from '@shared/components/MessageBubble.vue'
 import InputBar from '@shared/components/InputBar.vue'
+import SvgIcon from '@shared/components/SvgIcon.vue'
 
 const userStore = useUserStore()
 
@@ -20,6 +21,18 @@ interface MessageItem {
 const sessionUid = ref('')
 const nickname = ref('')
 const patientAvatar = ref('')
+const patientId = ref(0)
+
+// 跳到检查提醒录入（带患者信息，医生看诊时当场录入）
+function goExamEntry() {
+  if (!patientId.value) {
+    uni.showToast({ title: '缺少患者信息', icon: 'none' })
+    return
+  }
+  uni.navigateTo({
+    url: `/pages/doctor-portal/exam-reminders/exam-reminders?patientId=${patientId.value}&patientName=${encodeURIComponent(nickname.value)}`,
+  })
+}
 const messages = ref<MessageItem[]>([])
 const loading = ref(false)
 const sending = ref(false)
@@ -38,6 +51,7 @@ onMounted(async () => {
   const currentPage = pages[pages.length - 1] as any
   const options = currentPage?.options || {}
   sessionUid.value = options.sessionUid || ''
+  patientId.value = options.patientId ? Number(options.patientId) : 0
   nickname.value = decodeURIComponent(options.nickname || '患者')
   const rawAvatar = decodeURIComponent(options.patientAvatar || '')
   patientAvatar.value = rawAvatar ? (rawAvatar.startsWith('http') ? rawAvatar : `${API_BASE_URL}${rawAvatar}`) : ''
@@ -127,6 +141,14 @@ function getDoctorName() {
 
 <template>
   <view class="page">
+    <!-- 医生工具条：看诊时当场录入检查情况 -->
+    <view class="doctor-toolbar">
+      <view class="tool-btn" @tap="goExamEntry">
+        <SvgIcon name="clipboard-list" :size="16" color="#21a675" />
+        <text class="tool-btn-text">录入检查 / 设提醒</text>
+      </view>
+    </view>
+
     <!-- Load more at top -->
     <view v-if="hasMore" class="load-more-top" @tap="loadMore">
       <text class="load-more-text">{{ loading ? '加载中...' : '加载更多' }}</text>
@@ -177,6 +199,26 @@ function getDoctorName() {
   background: $bg-color;
   display: flex;
   flex-direction: column;
+}
+
+.doctor-toolbar {
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx 24rpx;
+  background: $white;
+  border-bottom: 2rpx solid #f0f0f0;
+}
+.tool-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 24rpx;
+  background: #e7f6ef;
+  border-radius: 28rpx;
+}
+.tool-btn-text {
+  font-size: 24rpx;
+  color: #21a675;
 }
 
 .load-more-top {

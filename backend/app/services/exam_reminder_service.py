@@ -65,7 +65,8 @@ async def create_reminder(db: AsyncSession, doctor_id: int, data: "ExamReminderC
 
 
 async def list_by_doctor(db: AsyncSession, doctor_id: int, patient_id: int | None = None) -> tuple[list[dict], int]:
-    P = aliased(User)
+    # 用相关子查询取昵称，避免 aliased outerjoin 与多租户全局过滤冲突
+    # （with_loader_criteria 会把条件写成基础表名 users.tenant，而 FROM 里是别名 users_1）
     filters = [ExamReminder.doctor_id == doctor_id]
     if patient_id:
         filters.append(ExamReminder.patient_id == patient_id)
@@ -74,9 +75,17 @@ async def list_by_doctor(db: AsyncSession, doctor_id: int, patient_id: int | Non
         select(func.count()).select_from(ExamReminder).where(*filters)
     )).scalar() or 0
 
+    P = aliased(User)
+    patient_nickname_subq = (
+        select(P.nickname)
+        .where(P.id == ExamReminder.patient_id)
+        .limit(1)
+        .correlate(ExamReminder)
+        .scalar_subquery()
+        .label("patient_nickname")
+    )
     stmt = (
-        select(ExamReminder, P.nickname.label("patient_nickname"))
-        .outerjoin(P, ExamReminder.patient_id == P.id)
+        select(ExamReminder, patient_nickname_subq)
         .where(*filters)
         .order_by(ExamReminder.remind_at.asc())
     )
@@ -87,9 +96,16 @@ async def list_by_doctor(db: AsyncSession, doctor_id: int, patient_id: int | Non
 
 async def list_by_patient(db: AsyncSession, patient_id: int) -> tuple[list[dict], int]:
     D = aliased(User)
+    doctor_nickname_subq = (
+        select(D.nickname)
+        .where(D.id == ExamReminder.doctor_id)
+        .limit(1)
+        .correlate(ExamReminder)
+        .scalar_subquery()
+        .label("doctor_nickname")
+    )
     stmt = (
-        select(ExamReminder, D.nickname.label("doctor_nickname"))
-        .outerjoin(D, ExamReminder.doctor_id == D.id)
+        select(ExamReminder, doctor_nickname_subq)
         .where(ExamReminder.patient_id == patient_id, ExamReminder.status != "cancelled")
         .order_by(ExamReminder.remind_at.asc())
     )

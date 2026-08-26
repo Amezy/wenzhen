@@ -91,15 +91,33 @@ async def get_consultations(
         .label("last_message")
     )
 
+    # 用相关子查询取患者信息，避免 aliased outerjoin 与多租户全局过滤冲突
+    # （with_loader_criteria 会把条件写成基础表名 users.tenant，而 FROM 里是别名 users_1）
     PatientUser = aliased(User)
+    patient_nickname_subq = (
+        select(PatientUser.nickname)
+        .where(PatientUser.id == Session.user_id)
+        .limit(1)
+        .correlate(Session)
+        .scalar_subquery()
+        .label("patient_nickname")
+    )
+    PatientUser2 = aliased(User)
+    patient_avatar_subq = (
+        select(PatientUser2.avatar_url)
+        .where(PatientUser2.id == Session.user_id)
+        .limit(1)
+        .correlate(Session)
+        .scalar_subquery()
+        .label("patient_avatar")
+    )
     stmt = (
         select(
             Session,
-            PatientUser.nickname.label("patient_nickname"),
-            PatientUser.avatar_url.label("patient_avatar"),
+            patient_nickname_subq,
+            patient_avatar_subq,
             last_msg_subq,
         )
-        .outerjoin(PatientUser, Session.user_id == PatientUser.id)
         .where(*base_filter)
         .order_by(
             Session.last_message_at.is_(None),
