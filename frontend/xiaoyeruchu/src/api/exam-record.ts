@@ -74,6 +74,36 @@ export function getExamRecord(id: number): Promise<ExamRecord> {
   return request<ExamRecord>({ url: `/api/exam-records/${id}`, method: 'GET' })
 }
 
+// L2 扫描识别：上传图片 → 视觉模型提取字段
+export interface RecognizeResult {
+  exam_name: string
+  result_summary: string
+  items: { name?: string; value?: string; unit?: string; ref?: string }[]
+  raw?: string | null
+}
+export function recognizeExamScan(filePath: string): Promise<RecognizeResult> {
+  return new Promise((resolve, reject) => {
+    const token = getToken()
+    uni.uploadFile({
+      url: `${API_BASE_URL}/api/exam-records/recognize`,
+      filePath,
+      name: 'file',
+      timeout: 90000,
+      header: token ? { Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          try { resolve(JSON.parse(res.data as string)) } catch { reject(new Error('响应解析失败')) }
+        } else {
+          let msg = '识别失败'
+          try { msg = JSON.parse(res.data as string)?.detail || msg } catch {}
+          reject(new Error(msg))
+        }
+      },
+      fail: (err) => reject(err),
+    })
+  })
+}
+
 // 拍照存档
 export function uploadExamScan(filePath: string): Promise<{ url: string }> {
   return new Promise((resolve, reject) => {

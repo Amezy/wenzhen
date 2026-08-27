@@ -12,6 +12,7 @@ import {
   getFormTemplates,
   getFormTemplate,
   uploadExamScan,
+  recognizeExamScan,
   type ExamRecord,
   type FormTemplateSummary,
   type FormTemplateDetail,
@@ -106,6 +107,50 @@ function chooseScan() {
 }
 function removeScan(i: number) { attachments.value.splice(i, 1) }
 function fullUrl(u: string): string { return u.startsWith('http') ? u : `${API_BASE_URL}${u}` }
+
+// L2 拍照识别：拍检查单 → 视觉模型提取 → 回填检查项目/结果（医生核对）
+function scanRecognize() {
+  uni.chooseImage({
+    count: 1,
+    success: async (res) => {
+      const fp = res.tempFilePaths[0]
+      if (!fp) return
+      aiLoading.value = true
+      uni.showLoading({ title: '识别中...' })
+      try {
+        const r = await recognizeExamScan(fp)
+        uni.hideLoading()
+        const preview = [
+          r.exam_name ? `项目：${r.exam_name}` : '',
+          r.result_summary ? `结果：${r.result_summary}` : '',
+          r.items && r.items.length ? `指标：${r.items.length} 项` : '',
+        ].filter(Boolean).join('\n') || (r.raw || '未识别到内容')
+        uni.showModal({
+          title: '识别结果（请核对）',
+          content: preview.length > 300 ? preview.slice(0, 300) + '…' : preview,
+          confirmText: '填入',
+          success: (m) => {
+            if (!m.confirm) return
+            if (r.exam_name && !examName.value.trim()) examName.value = r.exam_name
+            let summary = r.result_summary || ''
+            if (r.items && r.items.length) {
+              summary += (summary ? '\n' : '') + r.items.map(
+                (it) => `${it.name || ''} ${it.value || ''}${it.unit || ''}${it.ref ? '（参考 ' + it.ref + '）' : ''}`.trim()
+              ).join('\n')
+            }
+            if (summary) resultSummary.value = (resultSummary.value ? resultSummary.value + '\n' : '') + summary
+            uni.showToast({ title: '已填入，请核对修正', icon: 'none' })
+          },
+        })
+      } catch (e: any) {
+        uni.hideLoading()
+        uni.showToast({ title: e?.message || '识别失败', icon: 'none' })
+      } finally {
+        aiLoading.value = false
+      }
+    },
+  })
+}
 
 // AI 解读检查：把检查项目+结果发给 AI，回填/追加到结果栏
 async function aiInterpret() {
@@ -224,7 +269,13 @@ function onDelete(r: ExamRecord) {
     <!-- 录入表单 -->
     <view v-if="showForm" class="mask" @click="showForm = false">
       <view class="sheet" @click.stop>
-        <text class="sheet-title">录入检查</text>
+        <view class="sheet-head">
+          <text class="sheet-title">录入检查</text>
+          <view class="scan-btn" :class="{ disabled: aiLoading }" @tap="scanRecognize">
+            <SvgIcon name="camera" :size="16" color="#fff" />
+            <text class="scan-btn-text">拍照识别</text>
+          </view>
+        </view>
 
         <text class="label">检查项目</text>
         <input class="input" v-model="examName" placeholder="如：牙周检查 / 血常规" />
@@ -298,6 +349,10 @@ function onDelete(r: ExamRecord) {
 .mask { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: flex-end; z-index: 100; }
 .sheet { width: 100%; background: #fff; border-radius: 24rpx 24rpx 0 0; padding: 32rpx; max-height: 85vh; overflow-y: auto; }
 .sheet-title { font-size: 32rpx; font-weight: 600; color: #333; }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.scan-btn { display: flex; align-items: center; gap: 6rpx; background: linear-gradient(135deg, #3b82f6, #60a5fa); padding: 10rpx 22rpx; border-radius: 28rpx; }
+.scan-btn.disabled { opacity: 0.6; }
+.scan-btn-text { color: #fff; font-size: 24rpx; }
 .label { display: block; font-size: 26rpx; color: #666; margin: 24rpx 0 12rpx; }
 .label-row { display: flex; align-items: center; justify-content: space-between; }
 .ai-btn { background: linear-gradient(135deg, #21a675, #5fd0a0); padding: 8rpx 20rpx; border-radius: 24rpx; }

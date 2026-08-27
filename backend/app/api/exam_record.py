@@ -16,9 +16,24 @@ from app.schemas.exam_record import (
     ExamRecordResponse,
     ExamRecordUpdate,
 )
-from app.services import exam_record_service
+from app.services import exam_record_service, scan_recognize_service
 
 router = APIRouter(prefix="/api/exam-records", tags=["exam-records"])
+
+
+@router.post("/recognize")
+async def recognize_scan(
+    file: UploadFile = File(...),
+    doctor: User = Depends(require_doctor),
+    db: AsyncSession = Depends(get_db),
+):
+    """L2 扫描识别：上传检查单图片 → 视觉模型提取字段 → 返回结构化建议供医生核对。"""
+    if file.content_type not in {"image/jpeg", "image/png"}:
+        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG 图片")
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="文件大小不能超过10MB")
+    return await scan_recognize_service.recognize(db, doctor.id, content, file.content_type)
 
 
 @router.post("/upload-scan")
