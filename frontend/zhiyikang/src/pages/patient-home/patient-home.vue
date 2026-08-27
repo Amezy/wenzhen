@@ -25,6 +25,12 @@ onShow(async () => {
     uni.reLaunch({ url: '/pages/admin/patients/patients' })
     return
   }
+  // 刷新身份，防止缓存里的 is_doctor 过期；再次进入时医生应回到医生端
+  await userStore.loadProfile()
+  if (userStore.isDoctor) {
+    uni.reLaunch({ url: '/pages/doctor-portal/consultations/consultations' })
+    return
+  }
   await healthStore.fetchProfile()
 })
 
