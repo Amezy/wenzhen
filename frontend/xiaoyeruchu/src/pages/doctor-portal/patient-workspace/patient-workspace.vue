@@ -81,6 +81,15 @@ function goRecord() {
   })
   uni.navigateTo({ url })
 }
+
+function goTimeline() {
+  if (!ensurePatient()) return
+  const url = '/pages/timeline/timeline?' + q({
+    patientId: patientId.value,
+    patientName: nickname.value,
+  })
+  uni.navigateTo({ url })
+}
 </script>
 
 <template>
@@ -123,6 +132,12 @@ function goRecord() {
         <view class="icon-wrap purple"><SvgIcon name="alert-triangle" :size="26" color="#8b5cf6" /></view>
         <text class="menu-title">设置提醒</text>
         <text class="menu-sub">复诊时间提醒</text>
+      </view>
+
+      <view class="menu-card" @tap="goTimeline">
+        <view class="icon-wrap green"><SvgIcon name="history" :size="26" color="#21a675" /></view>
+        <text class="menu-title">就诊记录</text>
+        <text class="menu-sub">病历/检查/提醒时间线</text>
       </view>
     </view>
   </view>

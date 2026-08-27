@@ -102,6 +102,10 @@ function handleExamRecords() {
   uni.navigateTo({ url: '/pages/exam-record/list/list' })
 }
 
+function handleTimeline() {
+  uni.navigateTo({ url: '/pages/timeline/timeline' })
+}
+
 function handleMedicalRecords() {
   uni.navigateTo({ url: '/pages/medical-record/list/list' })
 }
@@ -194,6 +198,17 @@ function handleLogout() {
               <SvgIcon name="trash-2" :size="careIcon(20)" color="#e53935" />
             </view>
             <text class="menu-label">清除所有对话</text>
+          </view>
+          <text class="menu-arrow">›</text>
+        </view>
+
+        <!-- Timeline -->
+        <view class="menu-item" @tap="handleTimeline">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-green">
+              <SvgIcon name="history" :size="careIcon(20)" color="#21a675" />
+            </view>
+            <text class="menu-label">就诊记录</text>
           </view>
           <text class="menu-arrow">›</text>
         </view>
