@@ -16,6 +16,9 @@ import {
   type FormTemplateSummary,
   type FormTemplateDetail,
 } from '@shared/api/exam-record'
+import { aiGenerate } from '@shared/api/ai-assist'
+
+const aiLoading = ref(false)
 
 const userStore = useUserStore()
 const records = ref<ExamRecord[]>([])
@@ -103,6 +106,40 @@ function chooseScan() {
 }
 function removeScan(i: number) { attachments.value.splice(i, 1) }
 function fullUrl(u: string): string { return u.startsWith('http') ? u : `${API_BASE_URL}${u}` }
+
+// AI 解读检查：把检查项目+结果发给 AI，回填/追加到结果栏
+async function aiInterpret() {
+  const ctx = [
+    examName.value ? `检查项目：${examName.value}` : '',
+    resultSummary.value ? `检查所见：${resultSummary.value}` : '',
+  ].filter(Boolean).join('\n')
+  if (!ctx.trim()) {
+    uni.showToast({ title: '请先填写检查项目或所见', icon: 'none' })
+    return
+  }
+  aiLoading.value = true
+  uni.showLoading({ title: 'AI 解读中...' })
+  try {
+    const res = await aiGenerate('exam_interpret', ctx)
+    uni.hideLoading()
+    uni.showModal({
+      title: 'AI 检查解读',
+      content: res.content.length > 300 ? res.content.slice(0, 300) + '…' : res.content,
+      confirmText: '填入',
+      success: (r) => {
+        if (r.confirm) {
+          resultSummary.value = (resultSummary.value ? resultSummary.value + '\n\n【AI解读】\n' : '') + res.content
+          uni.showToast({ title: '已填入，请核对', icon: 'none' })
+        }
+      },
+    })
+  } catch (e: any) {
+    uni.hideLoading()
+    uni.showToast({ title: e?.message || 'AI 解读失败', icon: 'none' })
+  } finally {
+    aiLoading.value = false
+  }
+}
 
 function openForm() {
   if (!patientId.value) {
@@ -197,7 +234,12 @@ function onDelete(r: ExamRecord) {
           <view class="picker-val">{{ examDate || '选择日期' }}</view>
         </picker>
 
-        <text class="label">检查结果 / 结论（选填）</text>
+        <view class="label-row">
+          <text class="label">检查结果 / 结论（选填）</text>
+          <view class="ai-btn" :class="{ disabled: aiLoading }" @tap="aiInterpret">
+            <text class="ai-btn-text">✨ AI 解读</text>
+          </view>
+        </view>
         <textarea class="textarea" v-model="resultSummary" placeholder="检查结果摘要、结论" />
 
         <text class="label">检查表（选填）</text>
@@ -257,6 +299,10 @@ function onDelete(r: ExamRecord) {
 .sheet { width: 100%; background: #fff; border-radius: 24rpx 24rpx 0 0; padding: 32rpx; max-height: 85vh; overflow-y: auto; }
 .sheet-title { font-size: 32rpx; font-weight: 600; color: #333; }
 .label { display: block; font-size: 26rpx; color: #666; margin: 24rpx 0 12rpx; }
+.label-row { display: flex; align-items: center; justify-content: space-between; }
+.ai-btn { background: linear-gradient(135deg, #21a675, #5fd0a0); padding: 8rpx 20rpx; border-radius: 24rpx; }
+.ai-btn.disabled { opacity: 0.6; }
+.ai-btn-text { color: #fff; font-size: 22rpx; }
 .picker-val { background: #f5f6fa; border-radius: 12rpx; padding: 20rpx; font-size: 28rpx; color: #333; }
 .input { background: #f5f6fa; border-radius: 12rpx; padding: 20rpx; font-size: 28rpx; width: 100%; box-sizing: border-box; }
 .textarea { background: #f5f6fa; border-radius: 12rpx; padding: 20rpx; font-size: 28rpx; width: 100%; height: 140rpx; box-sizing: border-box; }

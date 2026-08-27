@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import admin, article, auth, chat, consultation, doctor_portal, exam_record, exam_reminder, feedback, form_template, health_profile, medical_record, sessions, suggested_question, timeline
+from app.api import admin, ai_assist, article, auth, chat, consultation, doctor_portal, exam_record, exam_reminder, feedback, form_template, health_profile, medical_record, sessions, suggested_question, timeline
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.tenant import install_tenant_events
@@ -54,6 +54,7 @@ app.include_router(exam_record.router)
 app.include_router(form_template.router)
 app.include_router(medical_record.router)
 app.include_router(timeline.router)
+app.include_router(ai_assist.router)
 
 
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

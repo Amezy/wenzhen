@@ -7,6 +7,48 @@ import {
   updateMedicalRecord,
   type MedicalRecord,
 } from '@shared/api/medical-record'
+import { aiGenerate } from '@shared/api/ai-assist'
+
+const aiLoading = ref(false)
+
+// AI 生成病历初稿：把已填的主诉/现病史/检查/既往史发给 AI，回填现病史+诊断+治疗计划+医嘱
+async function aiFillRecord() {
+  const ctx = [
+    form.value.patient_gender && form.value.patient_age ? `患者：${form.value.patient_gender} ${form.value.patient_age}` : '',
+    form.value.chief_complaint ? `主诉：${form.value.chief_complaint}` : '',
+    form.value.present_illness ? `现病史：${form.value.present_illness}` : '',
+    form.value.past_history ? `既往史：${form.value.past_history}` : '',
+    form.value.examination ? `检查：${form.value.examination}` : '',
+  ].filter(Boolean).join('\n')
+  if (!ctx.trim()) {
+    uni.showToast({ title: '请先填写主诉或检查', icon: 'none' })
+    return
+  }
+  aiLoading.value = true
+  uni.showLoading({ title: 'AI 生成中...' })
+  try {
+    const res = await aiGenerate('medical_record', ctx)
+    // 生成的是整段草稿，放到诊断字段供医生拆分编辑（不覆盖已填内容，追加）
+    const draft = res.content
+    uni.hideLoading()
+    uni.showModal({
+      title: 'AI 病历草稿',
+      content: draft.length > 300 ? draft.slice(0, 300) + '…（完整内容已填入诊断栏）' : draft,
+      confirmText: '填入',
+      success: (r) => {
+        if (r.confirm) {
+          form.value.diagnosis = (form.value.diagnosis ? form.value.diagnosis + '\n' : '') + draft
+          uni.showToast({ title: '已填入诊断栏，请核对编辑', icon: 'none' })
+        }
+      },
+    })
+  } catch (e: any) {
+    uni.hideLoading()
+    uni.showToast({ title: e?.message || 'AI 生成失败', icon: 'none' })
+  } finally {
+    aiLoading.value = false
+  }
+}
 
 const userStore = useUserStore()
 const patientId = ref(0)
@@ -140,7 +182,12 @@ async function submit() {
 
     <!-- 病历正文 -->
     <view class="section">
-      <text class="section-title">病历</text>
+      <view class="section-title-row">
+        <text class="section-title">病历</text>
+        <view class="ai-btn" :class="{ disabled: aiLoading }" @tap="aiFillRecord">
+          <text class="ai-btn-text">✨ AI 生成草稿</text>
+        </view>
+      </view>
       <view class="field">
         <text class="label">主诉</text>
         <textarea class="textarea" v-model="form.chief_complaint" placeholder="患者主要主诉症状" />
@@ -199,6 +246,19 @@ async function submit() {
   margin-bottom: 24rpx;
   box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
 }
+.section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12rpx;
+}
+.ai-btn {
+  background: linear-gradient(135deg, #21a675, #5fd0a0);
+  padding: 10rpx 22rpx;
+  border-radius: 28rpx;
+}
+.ai-btn.disabled { opacity: 0.6; }
+.ai-btn-text { color: #fff; font-size: 24rpx; }
 .section-title {
   display: block;
   font-size: 30rpx;
