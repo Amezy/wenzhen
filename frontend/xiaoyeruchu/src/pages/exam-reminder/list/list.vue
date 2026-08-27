@@ -3,7 +3,6 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import SvgIcon from '@shared/components/SvgIcon.vue'
 import { useUserStore } from '@shared/stores/user'
-import { API_BASE_URL } from '@shared/utils/constants'
 import { getMyExamReminders, markExamReminderDone, type ExamReminder } from '@shared/api/exam-reminder'
 
 const userStore = useUserStore()
@@ -39,15 +38,6 @@ function fmt(s: string): string {
   return s.replace('T', ' ').slice(0, 16)
 }
 
-function fullUrl(u: string): string {
-  return u.startsWith('http') ? u : `${API_BASE_URL}${u}`
-}
-
-function previewScans(r: ExamReminder) {
-  if (!r.attachments || !r.attachments.length) return
-  const urls = r.attachments.map(fullUrl)
-  uni.previewImage({ urls, current: urls[0] })
-}
 
 async function onDone(r: ExamReminder) {
   uni.showModal({
@@ -72,7 +62,7 @@ async function onDone(r: ExamReminder) {
     <view v-if="dueList.length" class="section">
       <view class="section-title due">
         <SvgIcon name="alert-triangle" :size="18" color="#ee0a24" />
-        <text class="section-title-text">到期待检查</text>
+        <text class="section-title-text">待复诊</text>
       </view>
       <view v-for="r in dueList" :key="r.id" class="card due-card">
         <view class="card-head">
@@ -80,10 +70,6 @@ async function onDone(r: ExamReminder) {
           <text class="badge badge-due">已到期</text>
         </view>
         <text v-if="r.exam_info" class="exam-info">{{ r.exam_info }}</text>
-        <view v-if="r.attachments && r.attachments.length" class="scan-tip" @click="previewScans(r)">
-          <SvgIcon name="image" :size="16" color="#21a675" />
-          <text class="scan-tip-text">查看检查表（{{ r.attachments.length }}张）</text>
-        </view>
         <view class="card-foot">
           <text class="time">提醒时间：{{ fmt(r.remind_at) }}</text>
           <text v-if="r.doctor_nickname" class="doctor">医生：{{ r.doctor_nickname }}</text>
@@ -102,10 +88,6 @@ async function onDone(r: ExamReminder) {
           <text class="badge badge-upcoming">待检查</text>
         </view>
         <text v-if="r.exam_info" class="exam-info">{{ r.exam_info }}</text>
-        <view v-if="r.attachments && r.attachments.length" class="scan-tip" @click="previewScans(r)">
-          <SvgIcon name="image" :size="16" color="#21a675" />
-          <text class="scan-tip-text">查看检查表（{{ r.attachments.length }}张）</text>
-        </view>
         <view class="card-foot">
           <text class="time">提醒时间：{{ fmt(r.remind_at) }}</text>
           <text v-if="r.doctor_nickname" class="doctor">医生：{{ r.doctor_nickname }}</text>

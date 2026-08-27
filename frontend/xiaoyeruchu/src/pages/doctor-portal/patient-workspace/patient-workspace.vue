@@ -57,7 +57,7 @@ function goChat() {
 
 function goExam() {
   if (!ensurePatient()) return
-  const url = '/pages/doctor-portal/exam-reminders/exam-reminders?' + q({
+  const url = '/pages/doctor-portal/exam-records/exam-records?' + q({
     patientId: patientId.value,
     patientName: nickname.value,
   })
@@ -65,8 +65,12 @@ function goExam() {
 }
 
 function goReminderOnly() {
-  // 设提醒复用检查提醒页面（不选检查表即为纯提醒），入口独立以后可拆
-  goExam()
+  if (!ensurePatient()) return
+  const url = '/pages/doctor-portal/exam-reminders/exam-reminders?' + q({
+    patientId: patientId.value,
+    patientName: nickname.value,
+  })
+  uni.navigateTo({ url })
 }
 
 function goRecord() {
@@ -112,13 +116,13 @@ function goRecord() {
       <view class="menu-card" @tap="goExam">
         <view class="icon-wrap blue"><SvgIcon name="clipboard-list" :size="26" color="#3b82f6" /></view>
         <text class="menu-title">录入检查</text>
-        <text class="menu-sub">检查表 · 拍照存档</text>
+        <text class="menu-sub">检查结果 · 检查表 · 拍照</text>
       </view>
 
       <view class="menu-card" @tap="goReminderOnly">
         <view class="icon-wrap purple"><SvgIcon name="alert-triangle" :size="26" color="#8b5cf6" /></view>
         <text class="menu-title">设置提醒</text>
-        <text class="menu-sub">提醒患者复查</text>
+        <text class="menu-sub">复诊时间提醒</text>
       </view>
     </view>
   </view>

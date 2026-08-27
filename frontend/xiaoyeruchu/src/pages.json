@@ -248,7 +248,32 @@
     {
       "path": "pages/doctor-portal/exam-reminders/exam-reminders",
       "style": {
-        "navigationBarTitleText": "检查提醒",
+        "navigationBarTitleText": "复诊提醒",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/doctor-portal/exam-records/exam-records",
+      "style": {
+        "navigationBarTitleText": "检查记录",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/exam-record/list/list",
+      "style": {
+        "navigationBarTitleText": "检查记录",
+        "navigationBarBackgroundColor": "#ffffff",
+        "navigationBarTextStyle": "black",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/exam-record/view/view",
+      "style": {
+        "navigationBarTitleText": "检查详情",
         "navigationBarBackgroundColor": "#ffffff",
         "navigationBarTextStyle": "black"
       }

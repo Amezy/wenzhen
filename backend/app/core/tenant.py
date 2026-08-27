@@ -42,6 +42,7 @@ def install_tenant_events() -> None:
         ArticleLike,
         DoctorProfile,
         ExamReminder,
+        ExamRecord,
         Feedback,
         FormTemplate,
         MedicalRecord,
@@ -67,6 +68,7 @@ def install_tenant_events() -> None:
         LLMConfig,
         LLMUsageLog,
         ExamReminder,
+        ExamRecord,
         FormTemplate,
         MedicalRecord,
     ]

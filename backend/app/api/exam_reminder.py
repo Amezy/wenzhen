@@ -1,12 +1,9 @@
-import os
-import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_doctor
-from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User
 from app.schemas.exam_reminder import (
@@ -18,26 +15,6 @@ from app.schemas.exam_reminder import (
 from app.services import exam_reminder_service
 
 router = APIRouter(prefix="/api/exam-reminders", tags=["exam-reminders"])
-
-
-@router.post("/upload-scan")
-async def upload_scan(
-    file: UploadFile = File(...),
-    _doctor: User = Depends(require_doctor),
-):
-    """拍照存档：上传检查表扫描/拍照原图（L1，不做识别）。"""
-    if file.content_type not in {"image/jpeg", "image/png"}:
-        raise HTTPException(status_code=400, detail="仅支持 JPG/PNG 图片")
-    content = await file.read()
-    if len(content) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="文件大小不能超过10MB")
-    ext = "png" if file.content_type == "image/png" else "jpg"
-    filename = f"exam_{uuid.uuid4().hex[:10]}.{ext}"
-    img_dir = os.path.join(settings.UPLOAD_DIR, "exam_reminders")
-    os.makedirs(img_dir, exist_ok=True)
-    with open(os.path.join(img_dir, filename), "wb") as f:
-        f.write(content)
-    return {"url": f"/uploads/exam_reminders/{filename}"}
 
 
 # ── 医生端 ──────────────────────────────────────────────

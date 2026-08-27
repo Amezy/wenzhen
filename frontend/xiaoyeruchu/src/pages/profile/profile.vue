@@ -98,6 +98,10 @@ function handleExamReminders() {
   uni.navigateTo({ url: '/pages/exam-reminder/list/list' })
 }
 
+function handleExamRecords() {
+  uni.navigateTo({ url: '/pages/exam-record/list/list' })
+}
+
 function handleMedicalRecords() {
   uni.navigateTo({ url: '/pages/medical-record/list/list' })
 }
@@ -206,12 +210,22 @@ function handleLogout() {
         </view>
 
         <!-- Exam Reminders -->
-        <view class="menu-item" @tap="handleExamReminders">
+        <view class="menu-item" @tap="handleExamRecords">
           <view class="menu-left">
             <view class="menu-icon-wrap menu-icon-green">
               <SvgIcon name="clipboard-list" :size="careIcon(20)" color="#21a675" />
             </view>
-            <text class="menu-label">检查提醒</text>
+            <text class="menu-label">检查记录</text>
+          </view>
+          <text class="menu-arrow">›</text>
+        </view>
+
+        <view class="menu-item" @tap="handleExamReminders">
+          <view class="menu-left">
+            <view class="menu-icon-wrap menu-icon-green">
+              <SvgIcon name="alert-triangle" :size="careIcon(20)" color="#21a675" />
+            </view>
+            <text class="menu-label">复诊提醒</text>
           </view>
           <text class="menu-arrow">›</text>
         </view>
